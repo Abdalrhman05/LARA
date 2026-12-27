@@ -5,7 +5,15 @@
 <title>LARA</title>
 <meta name="description" content="LARA, a voice assistant for email, calendar and tasks. You talk to a living logo in Arabic or English, and nothing is sent or booked without your yes.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="LARA, a voice assistant that asks before it acts">
+<meta property="og:description" content="Email, calendar and tasks in Arabic or English. Try the demo.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://abdalrhman05.github.io/LARA/">
+<meta property="og:image" content="https://abdalrhman05.github.io/LARA/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png">
 <script src="config.js"></script>
+<script src="demo.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@100..900&family=Anybody:wdth,wght@50..150,100..900&display=swap">
 <script>/* Calm before the first paint if the device asks for less motion and the visitor has not chosen. */
 {let c=null;try{c=localStorage.getItem('lara-motion')}catch{}if(c?c==='calm':matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('calm')}</script>
@@ -44,11 +52,13 @@ button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-c
 #lang{min-width:44px}
 #hey{display:flex;align-items:center;gap:8px;white-space:nowrap}#hey i{width:8px;height:8px;border-radius:50%;border:1px solid var(--soft);transition:background-color .2s var(--out),border-color .2s var(--out)}#hey[aria-pressed=true]{color:var(--ink)!important}#hey[aria-pressed=true] i{background:var(--pink);border-color:var(--pink)}
 #top #motion{color:var(--ink);border:1px solid var(--pink);border-radius:22px;padding-inline:16px;margin-inline-end:6px;white-space:nowrap;flex:none}#top #motion:hover{background:#2A0D3F}
-@media (max-width:760px){#top nav{visibility:hidden;overflow:hidden}}
+#demo{display:flex;align-items:center;gap:10px;height:36px;padding-inline:16px;margin-inline-end:6px;border:1px solid var(--line);border-radius:18px;font-size:14px;color:var(--soft);text-decoration:none;white-space:nowrap;flex:none;transition:border-color .15s var(--out),color .15s var(--out)}#demo b{font-weight:500;color:#F58CFF}#demo:hover{color:var(--ink);border-color:#F58CFF}
+@media (max-width:760px){#top nav{visibility:hidden;overflow:hidden}.chat #demo span{display:none}}
 </style>
 <header id="top">
 <nav aria-label="What LARA does"><button data-go="1"></button><button data-go="2"></button><button data-go="3"></button><button data-go="4"></button></nav>
 <button id="motion" type="button" data-t="motionOn" hidden></button>
+<a id="demo" href="https://github.com/Abdalrhman05/LARA" target="_blank" rel="noopener" hidden><b data-t="demoTag"></b><span data-t="demoCode"></span></a>
 <button id="hey" type="button" aria-pressed="false" hidden><i></i><span></span></button>
 <button id="lang" type="button"></button>
 <button id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4"/><path class="on" d="M8 7v10M12 4v16M16 8v8"/><path d="M20 10.5v3"/></svg></button>
@@ -183,6 +193,7 @@ h2 .g{display:inline-block;white-space:pre}
 .jobs .who{max-width:34%}.jobs .st{flex:none;font-size:14px;color:var(--soft)}.jobs .st.good{color:#8FE6FF}.jobs .st.hot{color:#F58CFF}.jobs li{gap:14px}
 #log .her:not(:last-child) p.src,#log .her p.src{margin-top:10px;line-height:1.6;font-size:14px;color:var(--soft)}#log p.src a{color:#B9D8FF;margin-inline-start:10px;text-underline-offset:3px}
 #log .me img{display:block;max-width:220px;max-height:180px;border-radius:12px;margin:0 0 8px auto}[dir=rtl] #log .me img{margin:0 auto 8px 0}
+.try{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}.try button{min-height:44px;padding:8px 18px;border:1px solid #6A4BD0;border-radius:22px;font-size:15px;line-height:1.35;text-align:start;transition:border-color .15s var(--out),background-color .15s var(--out)}.try button:hover{border-color:#F58CFF;background:#120B36}
 #nudge{position:fixed;z-index:10;top:68px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 32px))}
 .nudge{padding:16px 20px;border:1px solid var(--pink);border-radius:18px;background:#0B0724;animation:up .3s var(--out)}.nudge b{display:block;font-weight:500;font-size:14px;color:#F58CFF}.nudge p{margin:2px 0 0;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
 @media (max-width:600px){.jobs li{flex-wrap:wrap;gap:0 12px;padding:8px 0}.jobs .who{max-width:62%}.jobs .what{order:3;flex-basis:100%}.jobs .st{margin-inline-start:auto}.ask .rows li{display:grid;grid-template-columns:36px 1fr;gap:0 8px;padding:6px 0}.ask .rows .tick{grid-row:1/3}.ask .rows .t{grid-area:1/2;white-space:normal}.ask .rows .at{grid-area:2/2;font-size:14px}}
@@ -261,6 +272,8 @@ en: { nav: ['Inbox', 'Day', 'Languages', 'Approval'], other: 'عربي', otherNa
   noVoice: 'My voice isn’t available right now, so I wrote the answer.', late: 'I took too long to answer, so I stopped waiting. Try again in a moment.', noBrain: 'I can’t reach n8n right now. Check that it’s running and my workflow is active, then send it again.',
   ask: { email: 'New email', reply: 'Reply', event: 'New event', meeting: 'Meeting with guests', move: 'Move an event', to: 'To', guests: 'Guests', subject: 'Subject', about: 'About', when: 'When', now: 'Now', next: 'New time', yes: 'Approve', no: 'Cancel', wait: 'Working on it',
     sent: 'Approved. Your email was sent.', booked: 'Approved. It’s in your calendar.', moved: 'Approved. The event was moved.', cancelled: 'Cancelled. Nothing was sent or booked.', expired: 'This waited more than 30 minutes, so I didn’t do it. Ask me again.', gone: 'This was already used or cancelled. Nothing happened now.', failed: 'It didn’t go through. Ask me again.', unsure: 'I lost the connection and I’m not sure if it went through. Check Gmail or your calendar before you ask me again.', offline: 'I can’t reach n8n right now. Try again.', old: 'Replaced by a newer draft.', plan: 'Several events', planHint: 'Untick what you don’t want.', partly: (n, all) => `Approved. ${n} of ${all} events are in your calendar. The others didn’t go through.` },
+  demoTag: 'Demo', demoCode: 'See the code', demo: { mail: 'Made-up emails, for this demo.', day: 'A made-up day, for this demo.', not: 'This is a demo, so nothing was really sent or booked.', about: 'This is a demo with made-up data and no microphone. Choose something, or type it.',
+    tries: ['My briefing', 'Book a meeting with Sara tomorrow at five', 'Make me a study plan for my exams', 'Remind me in 1 minute to drink water', 'احجزيلي اجتماع مع عمر بكرا الساعة أربعة'] },
   my: { photo: 'Add a photo', photoSay: 'Find the events in this photo', photoIn: 'I found these events in your photo.', photoNone: 'I couldn’t find an event with a date and a time in this photo.', photoBig: 'I can’t open this file. Use a JPG or PNG photo.', drop: 'Drop the photo here',
     loading: 'Reading your real calendar and inbox. This is a sample until then.', off: 'I can’t reach n8n, so this is only a sample.', part: 'I couldn’t read this part right now, so this is a sample.', at: t => `From your Gmail, ${t}.`, dayAt: t => `From your Google Calendar, ${t}.`, again: 'Update', wait: 'no reply yet', more: n => `${n} more in this group.`, none: 'Nothing here.',
     today: 'Today', tabs: ['Your day', 'Tasks', 'Reminders'], events: n => n === 0 ? 'Nothing planned.' : n === 1 ? '1 event.' : `${n} events.`, next: 'Next', allDay: 'All day', untitled: 'Busy', bookSay: (d, t) => `Book a meeting on ${d} at ${t}`, past: 'Already over',
@@ -284,6 +297,8 @@ ar: { nav: ['البريد', 'يومك', 'اللغات', 'الموافقة'], oth
   noVoice: 'صوتي مش متاح هلأ، فكتبتلك الجواب.', late: 'طوّلت بالجواب فوقّفت الانتظار. جرّب كمان شوي.', noBrain: 'مش قادرة أوصل لـ n8n هلأ. تأكد إنه شغّال وإن نظامي مفعّل، وابعثها مرة ثانية.',
   ask: { email: 'إيميل جديد', reply: 'رد على إيميل', event: 'موعد جديد', meeting: 'اجتماع مع ضيوف', move: 'نقل موعد', to: 'إلى', guests: 'الضيوف', subject: 'العنوان', about: 'الموضوع', when: 'الوقت', now: 'هلأ', next: 'الوقت الجديد', yes: 'موافق', no: 'إلغاء', wait: 'عم بشتغل عليها',
     sent: 'تمت الموافقة. انبعث الإيميل.', booked: 'تمت الموافقة. صار على تقويمك.', moved: 'تمت الموافقة. انتقل الموعد.', cancelled: 'انلغى. ما انبعث ولا انحجز إشي.', expired: 'استنّت أكثر من 30 دقيقة، فما عملتها. اطلبها مني كمان مرة.', gone: 'هاي استُخدمت أو انلغت قبل. ما صار إشي هلأ.', failed: 'ما زبطت. اطلبها مني كمان مرة.', unsure: 'انقطع الاتصال ومش متأكدة إذا زبطت. شوف Gmail أو تقويمك قبل ما تطلبها كمان مرة.', offline: 'مش قادرة أوصل لـ n8n هلأ. جرّب كمان مرة.', old: 'في مسودة أحدث منها.', plan: 'عدة مواعيد', planHint: 'شيل الإشارة عن اللي ما بدك ياه.', partly: (n, all) => `تمت الموافقة. صار على تقويمك ${n} من ${all}. الباقي ما زبط.` },
+  demoTag: 'نسخة تجريبية', demoCode: 'شوف الكود', demo: { mail: 'إيميلات من خيالي، لهاي النسخة.', day: 'يوم من خيالي، لهاي النسخة.', not: 'هاي نسخة تجريبية، فما انبعث ولا انحجز إشي عن جد.', about: 'هاي نسخة تجريبية ببيانات من خيالي وبدون ميكروفون. اختار إشي أو اكتبه.',
+    tries: ['ملخص يومي', 'احجزيلي اجتماع مع سارة بكرا الساعة خمسة', 'اعمليلي خطة دراسة لامتحاناتي', 'ذكّريني بعد دقيقة أشرب مي', 'Write a polite reply to a late email'] },
   my: { photo: 'ضيف صورة', photoSay: 'طلّعي المواعيد من هالصورة', photoIn: 'هاي المواعيد اللي لقيتها بالصورة.', photoNone: 'ما لقيت بالصورة موعد إله تاريخ ووقت.', photoBig: 'ما بقدر أفتح هالملف. استخدم صورة JPG أو PNG.', drop: 'اترك الصورة هون',
     loading: 'عم بقرأ تقويمك وبريدك الحقيقي. هذا مثال لحد ما أخلص.', off: 'مش قادرة أوصل لـ n8n، فهذا بس مثال.', part: 'ما قدرت أقرأ هالقسم هلأ، فهذا مثال.', at: t => `من Gmail تبعك، ${t}.`, dayAt: t => `من تقويم جوجل تبعك، ${t}.`, again: 'حدّث', wait: 'ما ردّوا لسا', more: n => `وكمان ${n} بهالمجموعة.`, none: 'ما في إشي هون.',
     today: 'اليوم', tabs: ['يومك', 'المهام', 'التذكيرات'], events: n => n === 0 ? 'ما في إشي مخطط.' : n === 1 ? 'موعد واحد.' : n === 2 ? 'موعدين.' : n < 11 ? `${n} مواعيد.` : `${n} موعد.`, next: 'الجاي', allDay: 'كل اليوم', untitled: 'مشغول', bookSay: (d, t) => `احجزيلي اجتماع ${d} الساعة ${t}`, past: 'راح وقته',
@@ -297,7 +312,8 @@ ar: { nav: ['البريد', 'يومك', 'اللغات', 'الموافقة'], oth
 const $ = id => document.getElementById(id), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const near = (cur, to, rate, dt) => cur + (to - cur) * (1 - Math.exp(-dt * rate));
-const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const DEMO = window.LARA_DEMO || null, slot = k => DEMO && /home|jobs|snooze/.test(k) ? 'demo-' + k : k;   // the demo never touches what the real page keeps
+const store = { get(k) { try { return localStorage.getItem(slot(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(slot(k), v); } catch {} } };
 /* Motion follows the device's setting until the visitor chooses. The choice is remembered. */
 const quietPref = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(hover: none)'), calm = { choice: store.get('lara-motion'), matches: false }, calmNow = () => calm.choice ? calm.choice === 'calm' : quietPref.matches; calm.matches = calmNow();
 const RAMP = [[143, 230, 255], [111, 160, 255], [167, 139, 255], [245, 140, 255], [255, 156, 246]];
@@ -354,7 +370,7 @@ function setLang(l) {
   $('lang').textContent = T.other; $('lang').setAttribute('aria-label', T.otherName); $('lang').lang = rtl() ? 'en' : 'ar';
   for (const [id, k] of [['sound', 'sound'], ['send', 'send'], ['mic', 'mic'], ['slash', 'cmds']]) { $(id).setAttribute('aria-label', T[k]); $(id).title = T[k]; } $('pic').title = T.my.photo; $('pic').setAttribute('aria-label', T.my.photo); $('hey').lastChild.textContent = T.my.hey;
   say.placeholder = T.say; say.setAttribute('aria-label', T.say); $('hours').setAttribute('aria-label', T.hours); $('menu').setAttribute('aria-label', T.cmds);
-  fillHeadings(); showHome(); setState(state); ghost.i = 0; ghost.t = 0; $$('#log .acts').forEach(a => { a.children[a.children.length - 1].textContent = T.copy; if (a.children[1]) a.children[0].textContent = T.listen; });
+  fillHeadings(); showHome(); if (DEMO && home) loadHome(true); setState(state); ghost.i = 0; ghost.t = 0; $$('#log .acts').forEach(a => { a.children[a.children.length - 1].textContent = T.copy; if (a.children[1]) a.children[0].textContent = T.listen; });
 }
 
 /* ================================================================= travel */
@@ -405,8 +421,8 @@ function prefill(t) { say.value = t; typed(); say.focus(); say.setSelectionRange
 
 /* ================================================================ the mind */
 /* The addresses live in config.js, which is never committed: they can read his Gmail and Calendar. Copy config.example.js to config.js and fill it in.
-   Without it the page still opens, and shows its samples. */
-const N8N = { base: 'http://localhost:5678/webhook/', answer: 'lara-answer', ears: 'lara-ears', approve: 'lara-approve', data: 'lara-data', photo: 'lara-photo', ...window.LARA_CONFIG }, at = path => N8N.base.replace(/\/*$/, '/') + path;
+   Without it the page is a demo: demo.js answers instead of n8n, with made-up data, and nothing leaves the browser. */
+const n8n = DEMO || ((...a) => fetch(...a)), N8N = { base: 'http://localhost:5678/webhook/', answer: 'lara-answer', ears: 'lara-ears', approve: 'lara-approve', data: 'lara-data', photo: 'lara-photo', ...window.LARA_CONFIG }, at = path => N8N.base.replace(/\/*$/, '/') + path;
 /* Her n8n webhook: the production address, not the test one. It gets {text, lang, history, sessionId} and answers {text, clip, audio}:
    text is the written details, clip is the id of the line Mimi says (see LINES), audio is an mp3 as base64 or null. No keys here: anyone can read this page. */
 const LARA_WEBHOOK = at(N8N.answer), PATIENCE = 88000;   // how long she may think, in ms
@@ -420,7 +436,7 @@ let session = newSession();                                                 // o
 async function askN8n(text, signal) {
   const c = new AbortController(), stop = () => c.abort(); let late = false; signal.addEventListener('abort', stop); const clock = setTimeout(() => { late = true; stop(); }, PATIENCE);
   try {
-    let r; try { r = await fetch(LARA_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang, history: said.slice(-12), sessionId: session, done: decided.slice(-5) }), signal: c.signal }); } catch (e) { throw late || signal.aborted ? e : { code: 'unreachable' }; }
+    let r; try { r = await n8n(LARA_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang, history: said.slice(-12), sessionId: session, done: decided.slice(-5) }), signal: c.signal }); } catch (e) { throw late || signal.aborted ? e : { code: 'unreachable' }; }
     if (!r.ok) throw { code: r.status === 404 ? 'unreachable' : 'http' }; let j = await r.json(); if (Array.isArray(j)) j = j[0];
     if (typeof j?.text !== 'string' || !j.text.trim()) throw { code: 'empty' }; return { text: j.text.trim(), clip: j.clip, audio: typeof j.audio === 'string' && j.audio ? j.audio : null, action: j.action?.id && T.ask[j.action.kind] ? j.action : null, sources: Array.isArray(j.sources) ? j.sources : [], reminders: Array.isArray(j.reminders) ? j.reminders : [], tools: String(j.tools || '') };
   } catch (e) { throw late ? { code: 'late' } : e; } finally { clearTimeout(clock); signal.removeEventListener('abort', stop); }
@@ -429,10 +445,10 @@ async function askN8n(text, signal) {
    One n8n run brings everything the page shows: {events, emails, tasks, reminders, waiting, prep}. It is kept for 15 minutes in this browser,
    so a reload does not cost a run. Without n8n the page shows its samples and says so. Everything is written with textContent, never as HTML. */
 const LARA_DATA = at(N8N.data), LARA_PHOTO = at(N8N.photo);
-const TZ = 'Asia/Amman', KEEP = 15 * 60e3, dayOf = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }), clockOf = d => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }), quarter = d => { const [h, m] = clockOf(d).split(':'); return h * 4 + m / 15; };
+const TZ = 'Asia/Amman', KEEP = DEMO ? 0 : 15 * 60e3, dayOf = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }), clockOf = d => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }), quarter = d => { const [h, m] = clockOf(d).split(':'); return h * 4 + m / 15; };
 let home = null, homeAt = 0, homeWait = null, homeOld = false, homeOff = false, reminders = [], day = 0, band = 0, tab = 0;
 const loc = () => rtl() ? 'ar-JO-u-nu-latn' : 'en-GB', dayKey = n => dayOf(Date.now() + n * 864e5), dayName = (n, long) => n || long ? new Date(Date.now() + n * 864e5).toLocaleDateString(loc(), { timeZone: TZ, weekday: long ? 'long' : 'short', day: 'numeric', ...(long ? { month: 'long' } : {}) }) : T.my.today;
-async function askData(body, ms = 60000) { const c = new AbortController(), clock = setTimeout(() => c.abort(), ms); try { const r = await fetch(LARA_DATA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(clock); } }
+async function askData(body, ms = 60000) { const c = new AbortController(), clock = setTimeout(() => c.abort(), ms); try { const r = await n8n(LARA_DATA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(clock); } }
 function takeHome(d, at) {                                                  // a part n8n could not read stays a sample
   const gone = new Set(d.missing || []), list = k => !gone.has(k) && Array.isArray(d[k]) ? d[k] : null; home = { events: list('events'), emails: list('emails'), tasks: list('tasks'), waiting: list('waiting') || [], prep: d.prep || null }; if (list('reminders')) reminders = d.reminders; homeAt = at; homeOff = false; homeOld = false; day = 0; band = home.emails?.some(m => m.band === 0) ? 0 : 1;
   const next = home.events && eventsOn(0).find(e => !e.allDay && new Date(e.end) > Date.now()), now = Math.min(95, Math.ceil(quarter(Date.now()))); if (home.events) pick = next ? Math.floor(quarter(next.start)) : now;
@@ -474,7 +490,7 @@ function showInbox() {
 function note(p, real, text) {
   const again = () => { const b = button('', T.my.again, () => { b.disabled = true; loadHome(true); }); return b; }; p.replaceChildren(real ? text : homeWait && !homeOff ? T.my.loading : homeOff ? T.my.off : home ? T.my.part : p.id === 'inNote' ? T.sampleInbox : T.sampleDay, ...(homeWait ? [] : [' ', again()]));
 }
-function showNotes() { const list = band === 3 ? home?.waiting || [] : mailsOf(band), over = list.length - 4, at = clockOf(homeAt || Date.now()); note($('inNote'), !!home?.emails, (over > 0 ? T.my.more(over) + ' ' : '') + T.my.at(at)); note($('dayNote'), !!(tab ? home : home?.events), T.my.dayAt(at)); if (home && tab) $('dayNote').replaceChildren(); }
+function showNotes() { const list = band === 3 ? home?.waiting || [] : mailsOf(band), over = list.length - 4, at = clockOf(homeAt || Date.now()); note($('inNote'), !!home?.emails, (over > 0 ? T.my.more(over) + ' ' : '') + (DEMO ? T.demo.mail : T.my.at(at))); note($('dayNote'), !!(tab ? home : home?.events), DEMO ? T.demo.day : T.my.dayAt(at)); if (home && tab) $('dayNote').replaceChildren(); }
 function setBusy() { const key = dayKey(day); BUSY = home?.events ? eventsOn(day).filter(e => !e.allDay).map(e => { const a = dayOf(e.start) < key ? 0 : Math.floor(quarter(e.start)); return [a, dayOf(e.end) > key ? 96 : Math.max(a + 1, Math.ceil(quarter(e.end))), e.title || T.my.untitled]; }) : SAMPLE; paintDay?.(); }
 function showTabs() { const n = [0, home?.tasks?.filter(t => !t.off).length || 0, reminders.length]; $$('#tabs button').forEach((b, i) => { b.textContent = T.my.tabs[i] + (n[i] ? ` ${n[i]}` : ''); b.setAttribute('aria-selected', i === tab); b.tabIndex = i === tab ? 0 : -1; }); }
 function showDay() {
@@ -508,7 +524,7 @@ async function endReminder(r) {
 async function shrink(file) { const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, bmp.width * k | 0); c.height = Math.max(1, bmp.height * k | 0); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)); return { blob, url: URL.createObjectURL(blob) }; }
 async function sendPhoto(file) { if (!file) return; unlock(); let p; try { p = await shrink(file); } catch { tell(T.my.photoBig); return; } submit(say.value.startsWith('/') ? '' : say.value, false, p); }
 async function readPhoto(photo, note, signal) {
-  const f = new FormData(); f.append('note', note); f.append('photo', photo.blob, 'photo.jpg'); const c = new AbortController(), stop = () => c.abort(), clock = setTimeout(stop, PATIENCE); signal.addEventListener('abort', stop); let r; try { r = await fetch(LARA_PHOTO, { method: 'POST', body: f, signal: c.signal }); } catch (e) { throw signal.aborted ? e : { code: 'unreachable' }; } finally { clearTimeout(clock); }
+  const f = new FormData(); f.append('note', note); f.append('photo', photo.blob, 'photo.jpg'); const c = new AbortController(), stop = () => c.abort(), clock = setTimeout(stop, PATIENCE); signal.addEventListener('abort', stop); let r; try { r = await n8n(LARA_PHOTO, { method: 'POST', body: f, signal: c.signal }); } catch (e) { throw signal.aborted ? e : { code: 'unreachable' }; } finally { clearTimeout(clock); }
   if (!r.ok) throw { code: r.status === 404 ? 'unreachable' : 'http' }; const j = await r.json(), a = j.action?.items?.length ? j.action : null; return { text: (a ? T.my.photoIn : T.my.photoNone) + (j.unclear ? '\n' + j.unclear : ''), clip: a ? 'found_2' : 'nothing', action: a };
 }
 $('pic').onclick = () => $('file').click(); $('file').onchange = e => { sendPhoto(e.target.files[0]); e.target.value = ''; };
@@ -620,11 +636,11 @@ function approval(li, a) {
     boxes = a.items.map(x => { const b = tickBox(true, x.title), row = document.createElement('li'); b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); row.classList.toggle('off', !on); yes.disabled = !boxes.some(b => b.getAttribute('aria-checked') === 'true'); }; row.append(b, cell('at', `${short(x.start)}${rtl() ? '،' : ','} ${range(x)}`), cell('t', x.title)); ul.append(row); return b; }); dl.replaceWith(ul); box.append(h, hint, ul); } else
   box.append(h, dl); if (a.body) { const b = document.createElement('p'); b.className = 'body'; b.textContent = a.body; b.dir = sideOf(a.body); box.append(b); }
   const yes = document.createElement('button'), no = document.createElement('button'); yes.type = no.type = 'button'; yes.className = 'yes'; yes.textContent = W.yes; no.textContent = W.no; row.className = 'choose'; row.append(yes, no); res.className = 'res'; res.setAttribute('role', 'status'); box.append(row, res); li.append(box); down();
-  const end = (t, good) => { row.remove(); res.textContent = t; box.classList.add('shut'); if (good) box.classList.add('good'); if (waiting === drop) waiting = null; down(); }, drop = () => end(W.old); waiting = drop;
+  const end = (t, good) => { row.remove(); res.textContent = DEMO && good ? t + ' ' + T.demo.not : t; box.classList.add('shut'); if (good) box.classList.add('good'); if (waiting === drop) waiting = null; down(); }, drop = () => end(W.old); waiting = drop;
   const what = a.kind === 'plan' ? `a plan with ${a.items.length} events` : a.kind + ' "' + (a.subject || a.title || '') + '"' + (a.to ? ' to ' + a.to : '');
   const go = async ok => {
     if (waiting === drop) waiting = null; const skip = boxes ? boxes.flatMap((b, i) => b.getAttribute('aria-checked') === 'true' ? [] : [i]) : undefined; let j = null; boxes?.forEach(b => b.disabled = true); yes.disabled = no.disabled = true; res.textContent = W.wait; const c = new AbortController(), clock = setTimeout(() => c.abort(), 45000); let s = null;
-    try { const r = await fetch(LARA_APPROVE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, approve: ok, skip }), signal: c.signal }); if (r.ok) j = await r.json(); s = r.ok ? j?.status : r.status === 404 ? 'offline' : 'unsure'; } catch { s = 'unsure'; } clearTimeout(clock);
+    try { const r = await n8n(LARA_APPROVE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, approve: ok, skip }), signal: c.signal }); if (r.ok) j = await r.json(); s = r.ok ? j?.status : r.status === 404 ? 'offline' : 'unsure'; } catch { s = 'unsure'; } clearTimeout(clock);
     if (s === 'offline') { boxes?.forEach(b => b.disabled = false); yes.disabled = no.disabled = false; res.textContent = W.offline; return; }
     if (s === 'done') { decided.push('approved and done: ' + what); end({ email: W.sent, reply: W.sent, move: W.moved }[a.kind] || W.booked, true); beat = 1; blip(660, .4, .12, 1320); booked(a, skip); }
     else if (s === 'partly') { decided.push(`approved, ${j.made} of ${j.of} booked: ` + what); end(W.partly(j.made, j.of)); homeOld = true; }
@@ -706,9 +722,14 @@ function heyStart() {
   try { s.start(); } catch { hey.sr = null; }
 }
 function setHey(on) { if (on && !SR) { tell(T.my.heyNo); return; } hey.on = on; store.set('lara-hey', on ? '1' : '0'); $('hey').setAttribute('aria-pressed', on); if (on) unlock(); const t = on ? T.my.heyOn : T.my.heyOff; tell(t); setTimeout(() => { if ($('tell').textContent === t) tell(''); }, on ? 9000 : 2500); heyStop(); heyTick(); }
-$('hey').hidden = !SR; hey.on = !!SR && store.get('lara-hey') === '1'; $('hey').setAttribute('aria-pressed', hey.on); $('hey').onclick = () => setHey(!hey.on);
+$('hey').hidden = !SR || !!DEMO; $('demo').hidden = !DEMO; hey.on = !!SR && !DEMO && store.get('lara-hey') === '1'; $('hey').setAttribute('aria-pressed', hey.on); $('hey').onclick = () => setHey(!hey.on);
+/* The demo has no microphone: she says who she is and offers things to try. */
+async function demoTalk() {
+  hush(); unlock(); openChat(); tell(''); setState('thinking'); const my = turn = new AbortController(), met = said.length > 0;
+  await herLine(met ? 'hello_2' : 'intro', met ? '' : T.demo.about, card => { const d = document.createElement('div'); d.className = 'try'; d.append(...T.demo.tries.map(t => button('', t, () => submit(t)))); card.append(d); }, my);
+}
 async function startVoice(again) {                                         // again: she opened the microphone herself, so silence just ends it
-  if (state === 'opening' || state === 'listening') return stopVoice(); heyStop();
+  if (DEMO) return demoTalk(); if (state === 'opening' || state === 'listening') return stopVoice(); heyStop();
   if (!goal.chat && pos > .3) goTo(0); hush(); unlock(); setState('opening'); mode = 'voice'; tell(''); let heardOk = false;
   if (window.claude?.use) await Promise.race([claude.use('permissions').then(p => p?.request?.(['microphone', 'speech'])).catch(() => {}), new Promise(r => setTimeout(r, 20000))]);   // one question instead of two
   if (state !== 'opening') return;
@@ -745,7 +766,7 @@ function record(again) {
 }
 async function writeDown(blob, again) {
   if (state !== 'listening') return; const my = turn = new AbortController(), f = new FormData(); f.append('voice', blob, 'voice.' + ({ 'audio/mp4': 'm4a', 'audio/ogg': 'ogg' }[blob.type] || 'webm')); setState('thinking'); tell(''); let words = null; const clock = setTimeout(() => my.abort(), 25000);
-  try { const r = await fetch(LARA_EARS, { method: 'POST', body: f, signal: my.signal }); if (r.ok) words = (await r.json())?.text; } catch {} clearTimeout(clock); if (turn !== my) return; turn = null;
+  try { const r = await n8n(LARA_EARS, { method: 'POST', body: f, signal: my.signal }); if (r.ok) words = (await r.json())?.text; } catch {} clearTimeout(clock); if (turn !== my) return; turn = null;
   if (typeof words !== 'string') { setState('idle'); tell(T.noBrain); const buf = await prepare(await tape('error', lang)); if (buf && state === 'idle' && !turn) { await play(buf); if (state === 'speaking' && !playing) setState('idle'); } return; }
   if (/[\p{L}\p{N}]/u.test(words)) return submit(words, true); setState('idle'); if (again !== true) notHeard();
 }
@@ -788,7 +809,7 @@ say.addEventListener('keydown', e => {
 let menuOpen = false, menuPinned = false, menuAt = 0; const KEYS = ['/talk', '/arabic', '/sound', '/inbox', '/day', '/languages', '/approval', '/background', '/calm', '/clear', '/briefing', '/tasks', '/reminders', '/jobs', '/photo', '/hey'], ORDER = [0, 10, 3, 4, 11, 12, 13, 14, 15, 1, 2, 5, 6, 7, 8, 9];
 const DO = [() => startVoice(), () => setLang(rtl() ? 'en' : 'ar'), () => setSound(!soundOn), () => goTo(1), () => goTo(2), () => goTo(3), () => goTo(4), () => { backdrop = (backdrop + 1) % 3; store.set('lara-back', backdrop); boom(1); }, () => setMotion(calm.matches ? 'full' : 'calm'), clearChat, () => briefing(), () => openTab(1), () => openTab(2), () => jobs(), () => $('file').click(), () => setHey(!hey.on)];
 function openMenu(q = '') {
-  const m = $('menu'), hits = ORDER.map(i => [KEYS[i], i]).map(([k, i]) => i === 8 && calm.matches ? ['/motion', T.motionOn, i] : [k, T.menu[i], i]).filter(([k, t]) => !q || k.includes(q.toLowerCase()) || t.toLowerCase().includes(q.toLowerCase())); if (!hits.length) return closeMenu();
+  const m = $('menu'), hits = ORDER.filter(i => !DEMO || i !== 15).map(i => [KEYS[i], i]).map(([k, i]) => i === 8 && calm.matches ? ['/motion', T.motionOn, i] : [k, T.menu[i], i]).filter(([k, t]) => !q || k.includes(q.toLowerCase()) || t.toLowerCase().includes(q.toLowerCase())); if (!hits.length) return closeMenu();
   m.replaceChildren(...hits.map(([k, t, i], n) => { const li = document.createElement('li'); li.id = 'cmd' + i; li.setAttribute('role', 'option'); li.dataset.i = i; li.append(t); const s = document.createElement('span'); s.textContent = i === 1 && rtl() ? '/english' : k; li.append(s); li.onpointermove = () => { if (menuAt !== n) { menuAt = n; markMenu(); } }; li.onmousedown = e => { e.preventDefault(); menuAt = n; choose(); }; return li; }));
   menuAt = 0; menuOpen = true; m.hidden = false; $('slash').setAttribute('aria-expanded', 'true'); markMenu();
 }
