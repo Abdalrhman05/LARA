@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>LARA</title>
+<meta name="description" content="LARA, a voice assistant for email, calendar and tasks. You talk to a living logo in Arabic or English, and nothing is sent or booked without your yes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@100..900&family=Anybody:wdth,wght@50..150,100..900&display=swap">
+<script>/* Calm before the first paint if the device asks for less motion and the visitor has not chosen. */
+{let c=null;try{c=localStorage.getItem('lara-motion')}catch{}if(c?c==='calm':matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('calm')}</script>
+<style>
+/* Always night: the page is the logo's own background. Display: Anybody (variable width and weight). Text and Arabic: Alexandria. */
+:root{color-scheme:dark;--void:#03020A;--ink:#F4F1FF;--soft:#B9B2DC;--line:rgba(167,139,255,.34);--pink:#FF4DF0;--panel:#0A0722;--out:cubic-bezier(.16,1,.3,1);--in:cubic-bezier(.7,0,.84,0)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--void);scrollbar-color:#3A2F73 transparent}
+body{margin:0;color:var(--ink);font:300 17px/1.6 Alexandria,system-ui,'Segoe UI',Tahoma,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,textarea,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #8FE6FF;outline-offset:3px}
+.layer{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#sky{z-index:0}#name{z-index:1}#scene{z-index:2}#fly{z-index:6}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+[hidden]{display:none!important}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<canvas id="sky" class="layer" aria-hidden="true"></canvas>
+<canvas id="name" class="layer" aria-hidden="true"></canvas>
+<canvas id="scene" class="layer" aria-hidden="true"></canvas>
+<img id="still" src="singularity-loop.webp" alt="" hidden>
+
+<style>
+#top{position:fixed;z-index:8;top:0;left:0;right:0;height:60px;padding-inline:max(20px,3vw);display:flex;align-items:center;gap:6px}
+#top nav{display:flex;gap:4px;margin-inline-end:auto}
+#top button{height:44px;padding-inline:12px;font-size:15px;color:var(--soft);transition:color .15s var(--out)}
+#top button:hover,#top button[aria-current=true]{color:var(--ink)}
+#top nav button{position:relative}
+#top nav button::after{content:"";position:absolute;inset-inline:12px;bottom:9px;height:1px;background:var(--pink);transform:scaleX(0);transition:transform .3s var(--out)}
+#top nav button[aria-current=true]::after{transform:none}
+#top svg{display:block;width:22px;height:22px}
+#sound path{transition:opacity .2s var(--out)}#sound[aria-pressed=false] .on{opacity:.35}
+#lang{min-width:44px}
+#hey{display:flex;align-items:center;gap:8px;white-space:nowrap}#hey i{width:8px;height:8px;border-radius:50%;border:1px solid var(--soft);transition:background-color .2s var(--out),border-color .2s var(--out)}#hey[aria-pressed=true]{color:var(--ink)!important}#hey[aria-pressed=true] i{background:var(--pink);border-color:var(--pink)}
+#top #motion{color:var(--ink);border:1px solid var(--pink);border-radius:22px;padding-inline:16px;margin-inline-end:6px;white-space:nowrap;flex:none}#top #motion:hover{background:#2A0D3F}
+@media (max-width:760px){#top nav{visibility:hidden;overflow:hidden}}
+</style>
+<header id="top">
+<nav aria-label="What LARA does"><button data-go="1"></button><button data-go="2"></button><button data-go="3"></button><button data-go="4"></button></nav>
+<button id="motion" type="button" data-t="motionOn" hidden></button>
+<button id="hey" type="button" aria-pressed="false" hidden><i></i><span></span></button>
+<button id="lang" type="button"></button>
+<button id="sound" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4"/><path class="on" d="M8 7v10M12 4v16M16 8v8"/><path d="M20 10.5v3"/></svg></button>
+</header>
+
+<style>
+#site{position:relative;z-index:3;transition:opacity .3s var(--out)}
+.chat #site{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .2s var(--in),visibility 0s .2s}
+.ch{position:relative;height:190svh}
+.ch>div{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:70px max(20px,5vw) 130px;pointer-events:none}
+.ch>div>*{pointer-events:auto}
+#c0{height:130svh}#c5{height:100svh}
+#orb{position:fixed;z-index:5;left:0;top:0;border-radius:50%;touch-action:pan-y;cursor:grab;will-change:transform}
+#orb:active,.held,.held *{cursor:grabbing!important}
+#hint{position:fixed;z-index:5;left:0;top:0;margin:0;white-space:nowrap;font-size:clamp(16px,2.2svh,20px);pointer-events:none}
+h2{margin:0 0 .5em;font:320 clamp(38px,5.6vw,96px)/1.02 Anybody,Alexandria,system-ui,sans-serif;font-variation-settings:'wght' 320,'wdth' 88;contain:layout style}
+h2 .l{display:block;white-space:nowrap}
+h2 .g{display:inline-block;white-space:pre}
+[dir=rtl] h2{font-family:Alexandria,Tahoma,sans-serif;font-size:clamp(34px,4.5vw,76px);line-height:1.32}
+[dir=rtl] h2 .g{font-variation-settings:'wght' 260}
+.copy{font-size:clamp(17px,1.2vw,22px);max-width:46ch;margin:0 0 26px;color:#D6D0F0;text-wrap:pretty}
+.cw{display:inline-block;white-space:pre;transition:opacity .5s var(--out),transform .7s var(--out);transition-delay:calc(var(--i)*22ms)}
+.ch:not(.in) .cw{opacity:.08;transform:translateY(16px);transition-delay:0s}
+#sort li,#mails,#tabs,.pane,#act,#hold,.fine,#start{transition:transform .8s .15s var(--out),opacity .5s .15s var(--out)}
+#sort li:nth-child(2){transition-delay:.24s}#sort li:nth-child(3){transition-delay:.33s}
+.ch:not(.in) :is(#sort li,#mails,#tabs,.pane,#act,#hold,.fine,#start){opacity:0;transform:translateY(46px)}
+.calm .ch:not(.in) :is(.cw,#sort li,#mails,#tabs,.pane,#act,#hold,.fine,#start){opacity:1;transform:none}
+.half{width:min(46vw,680px)}
+.end{align-self:flex-end}
+.fine{margin:14px 0 0;font-size:14px;color:var(--soft)}
+@media (max-width:760px){.ch>div{justify-content:flex-end;padding-bottom:124px}.half{width:100%}.end{align-self:auto}.copy{margin-bottom:16px;font-size:16px;line-height:1.55}}
+.key{display:inline-block;border:1px solid var(--line);border-radius:26px;min-height:52px;padding-inline:24px;background:var(--panel);transition:border-color .15s var(--out),background-color .15s var(--out)}
+.key:hover{border-color:#F58CFF;background:#120B36}
+</style>
+<button id="orb" type="button" aria-describedby="hint"></button><p id="hint" role="status"></p>
+<main id="site">
+<h1 class="sr">LARA</h1>
+<section class="ch" id="c0" aria-label="LARA"><div></div></section>
+
+<style>
+#sort{list-style:none;margin:0;padding:0;border-top:1px solid var(--line);max-width:460px}
+#sort li{border-bottom:1px solid var(--line)}
+#sort button{display:flex;align-items:baseline;gap:18px;width:100%;min-height:56px;padding:8px 0;text-align:start;transition:color .15s var(--out),opacity .15s var(--out)}
+#sort b{font:400 34px/1 Anybody,sans-serif;font-variation-settings:'wght' 420,'wdth' 120;min-width:2.1ch;transition:font-variation-settings .3s var(--out)}
+#sort:hover button:not(:hover){opacity:.5}
+#sort button:hover b,#sort button:focus-visible b,#sort button[aria-pressed=true] b{font-variation-settings:'wght' 860,'wdth' 130}
+.real #sort{display:flex;gap:4px 22px;border-top:0;max-width:none}.real #sort li{border:0;flex:1 1 0}.real #sort button{flex-direction:column;gap:6px;min-height:74px;border-bottom:1px solid var(--line);color:var(--soft);font-size:15px;line-height:1.3}.real #sort button[aria-pressed=true]{color:var(--ink);border-color:var(--pink)}.real #sort b{color:var(--ink)}
+#sort li:nth-child(4){display:none}.real #sort li:nth-child(4){display:block;transition-delay:.42s}
+.rows{list-style:none;margin:0;padding:0}.rows li{display:flex;align-items:center;gap:12px;min-height:46px;border-bottom:1px solid rgba(167,139,255,.18)}.rows li:last-child{border-bottom:0}
+.rows .go{flex:1;display:flex;align-items:baseline;gap:14px;min-height:46px;padding:9px 0;text-align:start;line-height:1.45;transition:color .15s var(--out)}
+.rows .who{flex:none;max-width:40%;font-weight:500}.rows .what{flex:1;color:var(--soft)}.rows .who,.rows .what,.rows .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rows .go:hover .what,.rows .go:focus-visible .what{color:var(--ink)}
+.rows .who,.rows .what,.rows .t{unicode-bidi:plaintext;text-align:left}[dir=rtl] .rows :is(.who,.what,.t){text-align:right}
+.rows .at{flex:none;min-width:3.4em;color:#8FE6FF;font-feature-settings:'tnum'}.rows .t{flex:1}
+.rows .tick{flex:none;width:44px;height:44px;margin-inline-start:-11px;display:grid;place-items:center}.rows .tick::before{content:"";width:20px;height:20px;border:1.5px solid #A78BFF;border-radius:7px;background:center/14px no-repeat;transition:background-color .15s var(--out)}.rows .tick:hover::before{background-color:#2A1A66}
+.rows .tick[aria-checked=true]::before{background-color:#8A1CC4;border-color:#8A1CC4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7.5l2.6 2.6L11 4.4'/%3E%3C/svg%3E")}
+.rows li.off .t{color:var(--soft);text-decoration:line-through}
+.rows .small,.fine button{color:var(--soft);font-size:14px;min-height:44px;padding-inline:8px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line)}.rows .small:hover,.fine button:hover{color:var(--ink)}
+#mails{margin-top:8px;min-height:184px}#mails:empty{display:none}
+@media (max-width:760px){.real #sort{gap:4px 12px}.real #sort button{font-size:13px;min-height:66px}.real #sort b{font-size:27px}#mails{min-height:138px}#mails li:nth-child(4){display:none}.rows .go{gap:10px;font-size:15px}.real .copy{display:none}}
+@media (max-height:860px){.real .copy{display:none}}
+</style>
+<section class="ch" id="c1"><div><div class="half"><h2 data-h="inbox"></h2><p class="copy" data-t="inboxBody"></p>
+<ul id="sort"><li><button type="button" data-band="0"><b>3</b><span data-t="b0"></span></button></li><li><button type="button" data-band="1"><b>9</b><span data-t="b1"></span></button></li><li><button type="button" data-band="2"><b>41</b><span data-t="b2"></span></button></li><li><button type="button" data-band="3"><b>0</b><span></span></button></li></ul>
+<ul id="mails" class="rows"></ul>
+<p class="fine" id="inNote"></p></div></div></section>
+
+<style>
+#pick{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#clock{font:500 clamp(54px,7vw,112px)/1 Anybody,sans-serif;font-variation-settings:'wght' 520,'wdth' 118;font-feature-settings:'tnum';direction:ltr;min-width:4.1ch}
+#slot{unicode-bidi:plaintext;font-size:18px;max-width:min(100%,24ch);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabs{display:flex;gap:22px;margin-bottom:14px}#tabs button,#days button{min-height:44px;color:var(--soft);border-bottom:1px solid transparent;transition:color .15s var(--out),border-color .15s var(--out);white-space:nowrap}#tabs button:hover,#days button:hover{color:var(--ink)}#tabs button[aria-selected=true],#days button[aria-pressed=true]{color:var(--ink);border-color:var(--pink)}
+#tabs,#days,#sum{display:none}.real #tabs,.real #days{display:flex}.real #sum{display:block}
+#days{gap:4px 16px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;font-size:15px}#top>button{flex:none}#days button{flex:none}#site{overflow-anchor:none}#days button.has::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#8FE6FF;margin-inline-start:6px;vertical-align:middle}
+#sum{margin:10px 0 6px;color:#D6D0F0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list{min-height:250px}#list .rows{max-height:248px;overflow-y:auto;scrollbar-width:thin}#list p{margin:12px 0 18px;color:#D6D0F0}
+@media (max-height:860px){.real #clock{font-size:clamp(46px,5vw,76px)}.real #hours{margin:4px 0 8px}.real #sum{margin:6px 0 2px}.real #tabs{margin-bottom:4px}}
+@media (max-height:860px) and (min-width:761px){.real h2{font-size:clamp(38px,4.3vw,74px)}[dir=rtl] .real h2{font-size:clamp(34px,3.6vw,60px)}}
+@media (max-width:760px){.real #clock{font-size:46px}#list{min-height:210px}#list .rows{max-height:210px}#tabs{gap:16px;margin-bottom:6px}.real #days{gap:4px 14px}}
+#hours{display:block;width:min(100%,440px);margin:18px 0 22px;height:44px;appearance:none;background:none;cursor:ew-resize;direction:ltr}
+#hours::-webkit-slider-runnable-track{height:1px;background:var(--line)}#hours::-moz-range-track{height:1px;background:var(--line)}
+#hours::-webkit-slider-thumb{appearance:none;width:8px;height:34px;margin-top:-17px;border-radius:4px;background:var(--pink)}
+#hours::-moz-range-thumb{width:8px;height:34px;border:0;border-radius:4px;background:var(--pink)}
+</style>
+<section class="ch" id="c2"><div><div class="half end"><h2 data-h="day"></h2><p class="copy" data-t="dayBody"></p>
+<div id="tabs" role="tablist"><button type="button" role="tab"></button><button type="button" role="tab"></button><button type="button" role="tab"></button></div>
+<div id="ringpane" class="pane"><div id="days"></div><p id="sum"></p>
+<div id="pick"><output id="clock" for="hours">14:30</output><span id="slot"></span></div>
+<input id="hours" type="range" min="0" max="95" step="1" value="58">
+<button id="book" class="key" type="button"></button></div>
+<div id="list" class="pane" hidden></div><p class="fine" id="dayNote"></p></div></div></section>
+
+<section class="ch" id="c3"><div style="justify-content:flex-end"><div class="half"><h2 data-h="words"></h2><p class="copy" data-t="wordsBody" style="margin-bottom:0"></p></div></div></section>
+
+<style>
+#act{margin:0 0 16px;font-size:19px;padding-inline-start:18px;border-inline-start:1px solid var(--line)}
+#hold{position:relative;overflow:hidden;min-width:min(100%,320px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#hold i{position:absolute;inset:0;background:#8A1CC4;transform:scaleX(var(--p,0));transform-origin:left}
+[dir=rtl] #hold i{transform-origin:right}
+#hold span{position:relative}
+</style>
+<section class="ch" id="c4"><div><div class="half"><h2 data-h="yes"></h2><p class="copy" data-t="yesBody"></p><p id="act" data-t="yesAct"></p>
+<button id="hold" class="key" type="button"><i></i><span data-t="hold"></span></button><p class="fine" id="verdict" role="status" data-t="sampleAct"></p></div></div></section>
+
+<section class="ch" id="c5"><div style="justify-content:flex-end;align-items:center;text-align:center;padding-bottom:132px"><h2 data-h="bye" style="margin-bottom:.35em"></h2><button id="start" class="key" type="button" data-t="start"></button><p class="fine"><span data-t="stack"></span> <a href="https://elevenlabs.io" target="_blank" rel="noopener" data-t="credit"></a></p></div></section>
+</main>
+
+<style>
+#talk{position:fixed;z-index:4;top:60px;bottom:124px;inset-inline:47vw 5vw;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;opacity:0;visibility:hidden;transition:opacity .2s var(--in),visibility 0s .2s;-webkit-mask:linear-gradient(transparent,#000 56px,#000 calc(100% - 22px),transparent);mask:linear-gradient(transparent,#000 56px,#000 calc(100% - 22px),transparent)}
+.chat #talk{opacity:1;visibility:visible;transition:opacity .3s .1s var(--out)}
+#log{list-style:none;margin:0;padding:64px 4px 28px;min-height:100%;display:flex;flex-direction:column;justify-content:flex-end;gap:26px;max-width:760px}
+#log p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;text-align:start}
+#log .me{animation:mine .5s var(--out) backwards;align-self:flex-end;max-width:84%;color:var(--soft);font-size:17px;border-inline-end:1px solid var(--pink);padding-inline-end:16px}
+#log .her p{font-weight:300;font-size:clamp(20px,1.9vw,29px);line-height:1.42}
+#log .her:not(:last-child) p{font-size:18px;color:#D6D0F0;line-height:1.55}
+.fine a{color:inherit;text-underline-offset:3px}
+#log .her .lead{font-weight:600;color:var(--ink)}
+#log .w{display:inline-block;white-space:pre-wrap;animation:word .75s var(--out) backwards}
+@keyframes word{from{opacity:0;transform:translate(var(--dx,0),var(--dy,8px)) scale(.3)}}
+.acts{display:flex;gap:4px;margin:8px -10px 0}
+.acts button{min-height:44px;padding-inline:10px;font-size:14px;color:var(--soft)}.acts button:hover{color:var(--ink)}
+.ask{margin-top:14px;padding:18px 20px;max-width:620px;border:1px solid #6A4BD0;border-radius:18px;background:#0B0724;font-size:16px;line-height:1.5}
+.ask h3{margin:0 0 10px;font-size:18px;font-weight:600}
+.ask dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}.ask dt{color:var(--soft)}.ask dd{margin:0;overflow-wrap:anywhere;text-align:start}
+#log .ask p{font-size:16px;line-height:1.55;font-weight:300}#log .ask .body{margin-top:12px;padding-top:12px;border-top:1px solid #2C2160;max-height:240px;overflow-y:auto}
+.choose{display:flex;gap:10px;margin-top:16px}.choose button{min-height:44px;padding-inline:22px;border-radius:22px;border:1px solid #6A4BD0;font-size:16px;font-weight:500}.choose .yes{background:#8A1CC4;border-color:#8A1CC4;color:#fff}.choose .yes:hover{background:#A02BDE}.choose button:disabled{opacity:.5}
+#log .ask .res:empty{display:none}#log .ask .res{margin-top:12px;color:var(--soft)}#log .ask.good .res{color:#8FE6FF;font-weight:500}.ask.shut{border-color:#2C2160}
+#back{position:fixed;z-index:9;top:8px;inset-inline-start:max(12px,2.2vw);height:44px;padding-inline:14px;font-size:15px;display:none}
+.chat #back{display:block}.chat #top nav{visibility:hidden}
+@media (max-width:900px){#talk{inset-inline:20px;top:39svh;bottom:138px}#log{padding-top:44px}#log .her p{font-size:19px}}
+#log .card{margin-top:14px;max-width:660px;font-size:16px}#log .card h3{margin:18px 0 2px;font-size:15px;font-weight:600;color:#8FE6FF}#log .card h3:first-child{margin-top:0}#log .her:not(:last-child) .card p,#log .card p{font-size:16px;line-height:1.55;color:#D6D0F0;margin:6px 0}
+[dir=rtl] #log .card p{text-align:right}.ask .rows{margin-top:4px;max-height:330px;overflow-y:auto;scrollbar-width:thin}.ask .rows .at{min-width:9.6em}.ask .rows li.off{opacity:.6}
+.jobs .who{max-width:34%}.jobs .st{flex:none;font-size:14px;color:var(--soft)}.jobs .st.good{color:#8FE6FF}.jobs .st.hot{color:#F58CFF}.jobs li{gap:14px}
+#log .her:not(:last-child) p.src,#log .her p.src{margin-top:10px;line-height:1.6;font-size:14px;color:var(--soft)}#log p.src a{color:#B9D8FF;margin-inline-start:10px;text-underline-offset:3px}
+#log .me img{display:block;max-width:220px;max-height:180px;border-radius:12px;margin:0 0 8px auto}[dir=rtl] #log .me img{margin:0 auto 8px 0}
+#nudge{position:fixed;z-index:10;top:68px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;width:min(440px,calc(100vw - 32px))}
+.nudge{padding:16px 20px;border:1px solid var(--pink);border-radius:18px;background:#0B0724;animation:up .3s var(--out)}.nudge b{display:block;font-weight:500;font-size:14px;color:#F58CFF}.nudge p{margin:2px 0 0;font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+@media (max-width:600px){.jobs li{flex-wrap:wrap;gap:0 12px;padding:8px 0}.jobs .who{max-width:62%}.jobs .what{order:3;flex-basis:100%}.jobs .st{margin-inline-start:auto}.ask .rows li{display:grid;grid-template-columns:36px 1fr;gap:0 8px;padding:6px 0}.ask .rows .tick{grid-row:1/3}.ask .rows .t{grid-area:1/2;white-space:normal}.ask .rows .at{grid-area:2/2;font-size:14px}}
+@keyframes mine{from{opacity:0;transform:translateY(60px) scale(.8)}}
+</style>
+<button id="back" type="button" data-t="back"></button>
+<section id="talk" aria-label="Conversation" tabindex="-1"><ol id="log"></ol></section>
+<div id="nudge" role="alert"></div>
+
+<style>
+#dock{position:fixed;z-index:7;inset-inline:0;bottom:max(20px,env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;padding-inline:16px;pointer-events:none}
+#dock>*{pointer-events:auto}
+#dock{animation:dock 1.1s 2s var(--out) backwards}@keyframes dock{from{opacity:0;transform:translateY(90px) scale(.86)}}
+#top>*{animation:drop .8s 2.3s var(--out) backwards}@keyframes drop{from{opacity:0;transform:translateY(-34px)}}
+#chips{position:absolute;bottom:calc(100% + 13px);display:flex;gap:4px 22px;flex-wrap:wrap;justify-content:center;transition:opacity .2s var(--out)}
+#chips button{min-height:44px;color:var(--soft);font-size:15px;transition:color .15s var(--out)}#chips button:hover{color:var(--ink)}
+#chips .ready{color:var(--ink);border:1px solid var(--pink);border-radius:22px;padding-inline:18px;background:rgba(42,13,63,.72)}
+.drop #bar{background:#1D1450}
+#chips.off{opacity:0;pointer-events:none;visibility:hidden}
+#bar{position:relative;z-index:2;width:min(760px,100%);display:flex;align-items:flex-end;gap:4px;padding:8px;border-radius:33px;background:rgba(8,5,30,.93);will-change:transform}
+#strand{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);pointer-events:none}
+#bar button{position:relative;flex:none;width:50px;height:50px;border-radius:25px;display:grid;place-items:center;color:var(--soft);transition:color .15s var(--out),background-color .15s var(--out)}
+#bar button:hover{color:var(--ink);background:#171041}
+#bar svg{width:22px;height:22px}
+#send{background:#6A22FF;color:#fff!important}#send:hover{background:#8246FF!important}
+#send[disabled]{background:#1A1343;color:#8F86BC!important;cursor:default}
+#mic[aria-pressed=true]{background:#FF1FE6;color:#12001A!important}
+.field{position:relative;flex:1;display:grid;align-items:center;min-height:50px}
+#say{grid-area:1/1;width:100%;height:50px;max-height:152px;resize:none;border:0;outline:0;background:none;padding:12px 6px;font-size:17px;line-height:26px;caret-color:var(--pink);overflow-y:auto;scrollbar-width:none;unicode-bidi:plaintext}
+#say::placeholder{color:transparent}
+#ghost{grid-area:1/1;align-self:start;padding:12px 6px;line-height:26px;color:#A59DCB;white-space:nowrap;overflow:hidden;pointer-events:none;-webkit-mask:linear-gradient(90deg,#000 82%,transparent);mask:linear-gradient(90deg,#000 82%,transparent)}
+[dir=rtl] #ghost{-webkit-mask:linear-gradient(270deg,#000 82%,transparent);mask:linear-gradient(270deg,#000 82%,transparent)}
+#menu{position:absolute;bottom:calc(100% + 22px);inset-inline:0;margin:0;padding:8px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:22px;max-height:min(330px,46svh);overflow-y:auto;animation:up .2s var(--out)}
+@keyframes up{from{opacity:0;transform:translateY(8px)}}
+#menu li{display:flex;justify-content:space-between;gap:20px;min-height:44px;align-items:center;padding-inline:14px;border-radius:14px;cursor:pointer;font-size:16px}
+#menu li span{color:var(--soft);font-size:14px;direction:ltr}
+#menu li[aria-selected=true]{background:#1D1450}
+#tell{position:absolute;bottom:calc(100% + 13px);margin:0;padding-inline:20px;font-size:14px;line-height:1.45;color:#D6D0F0;text-align:center;max-width:74ch;text-wrap:balance}
+#still{position:fixed;z-index:2;left:0;top:0;pointer-events:none;will-change:transform}
+@media (max-width:760px){#chips{gap:0 16px}#hours{margin-block:2px 8px}#c2 .copy{margin-bottom:10px}#chips button{font-size:14px}#chips button:nth-child(n+3){display:none}}
+@media (max-width:520px){#pic{display:none!important}}
+</style>
+<div id="dock">
+<div id="chips"></div>
+<form id="bar" autocomplete="off">
+<canvas id="strand" aria-hidden="true"></canvas>
+<ul id="menu" role="listbox" hidden></ul>
+<button id="slash" type="button" aria-haspopup="listbox" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="2.2"/><circle cx="17" cy="7" r="2.2"/><circle cx="7" cy="17" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button>
+<div class="field"><textarea id="say" rows="1" enterkeyhint="send" maxlength="1500" aria-controls="menu" aria-autocomplete="list"></textarea><div id="ghost" aria-hidden="true"></div></div>
+<button id="pic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 16.5l4.6-3.8 3.6 3 3-2.6 5 4"/></svg></button><input id="file" type="file" accept="image/*" hidden>
+<button id="mic" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
+<button id="send" type="submit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+</form>
+<p id="tell"></p>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+<canvas id="fly" class="layer" aria-hidden="true"></canvas>
+
+<script>
+{
+/* ================================================================== words */
+const COPY = {
+en: { nav: ['Inbox', 'Day', 'Languages', 'Approval'], other: 'عربي', otherName: 'Switch to Arabic', sound: 'Sound', orb: 'Talk to LARA', tap: 'Tap to talk',
+  opening: 'Opening the microphone', listening: 'I’m listening', thinking: 'Thinking', speaking: 'Tap to interrupt me',
+  inbox: ['I read the noise', 'so you don’t.'], inboxBody: 'I go through your Gmail and sort it into what needs you, what can wait, and what never mattered.', b0: 'need you', b1: 'can wait', b2: 'are noise', sampleInbox: 'Sample inbox. Point at a row to see its ring.',
+  day: ['Your day,', 'bent around you.'], dayBody: 'Move around the ring to find a free moment. I check your Google Calendar and prepare the meeting for your yes.', free: 'Free', busy: ['Team call', 'Lunch', 'Study time'], book: t => `Book ${t}`, bookSay: t => `Book a meeting today at ${t}`, hours: 'Time of day', sampleDay: 'Sample day.',
+  words: ['Say it in Arabic.', 'Say it in English.'], wordsBody: 'I understand both and answer in the one you use. Type a word below and I’ll write it in light.',
+  yes: ['Nothing leaves', 'without your yes.'], yesBody: 'Before I send an email or book a meeting, I stop and ask. Hold to approve. Let go early and nothing happens.', yesAct: 'Move Thursday’s call to Sunday at 10:00', hold: 'Hold to approve', sampleAct: 'Sample request. Try it.', done: 'Approved. This is the moment I would send it.', nope: 'Cancelled. Nothing was sent.',
+  bye: ['Talk to me.'], start: 'Start talking', stack: 'Built on n8n, Google Gemini, Gmail, Google Calendar and Supabase.', credit: 'Voice by ElevenLabs (elevenlabs.io)',
+  back: 'Back', listen: 'Listen', stop: 'Stop', copy: 'Copy', copied: 'Copied', say: 'Message LARA', send: 'Send', mic: 'Talk', cmds: 'Commands',
+  ghosts: ['Ask me anything', 'Remind me at 6 to call Ahmad', 'Search the web for AI jobs in Amman', 'I have an exam on 10 January. Make me a study plan', 'Write a polite reply to a late email', 'Press / for commands'],
+  chips: [['What can you do?', 1], ['Show my job applications'], ['Make me a study plan for my exams']],
+  menu: ['Talk with your voice', 'التبديل للعربي', 'Sound on or off', 'See the inbox', 'See the day', 'See the languages', 'See the approval', 'Change the background', 'Calm the motion', 'Clear the conversation', 'Your briefing', 'Your tasks', 'Your reminders', 'Your job applications', 'Events from a photo', 'Wake me with “Hey LARA”'],
+  noMic: 'The microphone is off in this window, so this only shows the motion. Type below, or open the page in Chrome to talk.', noWords: 'This browser can’t turn speech into text. Type below, or open the page in Chrome.',
+  preview: 'Preview: Claude answers for now. LARA’s own workflow connects next.', offline: 'I can’t answer in this window yet. My own workflow connects in the next step, and then I’ll reply right here.', busyNow: 'Too many messages at once. Wait a moment and send it again.', failed: 'That didn’t go through. Send it again.', cleared: 'Conversation cleared.', motionOn: 'Turn on motion',
+  noVoice: 'My voice isn’t available right now, so I wrote the answer.', late: 'I took too long to answer, so I stopped waiting. Try again in a moment.', noBrain: 'I can’t reach n8n right now. Check that it’s running and my workflow is active, then send it again.',
+  ask: { email: 'New email', reply: 'Reply', event: 'New event', meeting: 'Meeting with guests', move: 'Move an event', to: 'To', guests: 'Guests', subject: 'Subject', about: 'About', when: 'When', now: 'Now', next: 'New time', yes: 'Approve', no: 'Cancel', wait: 'Working on it',
+    sent: 'Approved. Your email was sent.', booked: 'Approved. It’s in your calendar.', moved: 'Approved. The event was moved.', cancelled: 'Cancelled. Nothing was sent or booked.', expired: 'This waited more than 30 minutes, so I didn’t do it. Ask me again.', gone: 'This was already used or cancelled. Nothing happened now.', failed: 'It didn’t go through. Ask me again.', unsure: 'I lost the connection and I’m not sure if it went through. Check Gmail or your calendar before you ask me again.', offline: 'I can’t reach n8n right now. Try again.', old: 'Replaced by a newer draft.', plan: 'Several events', planHint: 'Untick what you don’t want.', partly: (n, all) => `Approved. ${n} of ${all} events are in your calendar. The others didn’t go through.` },
+  my: { photo: 'Add a photo', photoSay: 'Find the events in this photo', photoIn: 'I found these events in your photo.', photoNone: 'I couldn’t find an event with a date and a time in this photo.', photoBig: 'I can’t open this file. Use a JPG or PNG photo.', drop: 'Drop the photo here',
+    loading: 'Reading your real calendar and inbox. This is a sample until then.', off: 'I can’t reach n8n, so this is only a sample.', part: 'I couldn’t read this part right now, so this is a sample.', at: t => `From your Gmail, ${t}.`, dayAt: t => `From your Google Calendar, ${t}.`, again: 'Update', wait: 'no reply yet', more: n => `${n} more in this group.`, none: 'Nothing here.',
+    today: 'Today', tabs: ['Your day', 'Tasks', 'Reminders'], events: n => n === 0 ? 'Nothing planned.' : n === 1 ? '1 event.' : `${n} events.`, next: 'Next', allDay: 'All day', untitled: 'Busy', bookSay: (d, t) => `Book a meeting on ${d} at ${t}`, past: 'Already over',
+    noTasks: 'No open tasks.', addTask: 'Add a task', addSay: 'Add a task: ', noRem: 'No reminders.', addRem: 'Set a reminder', remSay: 'Remind me at 18:00 to ', done: 'Done', later: 'In 10 minutes', tick: 'Mark as done', untick: 'Mark as open', tickFail: 'That didn’t reach n8n, so nothing changed. Try again.', reminder: 'Reminder',
+    ready: 'Your briefing is ready', building: 'Your briefing isn’t ready yet. One moment.', secToday: 'Today', secPrep: 'For your next meeting', secMail: 'Emails that need you', secTasks: 'Open tasks', secRem: 'Reminders', secWait: 'Haven’t replied to you', freeDay: 'Nothing planned today.', quiet: 'Nothing urgent in your inbox.', readMail: (f, s) => `What does the email from ${f} say? Subject: ${s}`, chase: (f, s) => `Write a short, polite follow-up to ${f} about "${s}"`,
+    jobs: 'Your applications', st: { offer: 'Offer', interview: 'Interview', in_review: 'In review', applied: 'Applied', unfinished: 'Not finished', rejected: 'Not selected' }, all: n => `Show all ${n}`, noJobs: 'I found no applications from the last 120 days.', jobsAsk: 'Show my job applications', briefAsk: 'My briefing', sources: 'Sources:',
+    hey: 'Hey LARA', heyOn: 'Say “Hey LARA” while this page is open. While it’s on, Chrome sends what the microphone hears to Google.', heyOff: '“Hey LARA” is off.', heyNo: '“Hey LARA” needs Chrome and the microphone.' } },
+ar: { nav: ['البريد', 'يومك', 'اللغات', 'الموافقة'], other: 'English', otherName: 'التبديل للإنجليزي', sound: 'الصوت', orb: 'احكي مع لارا', tap: 'اضغط واحكي',
+  opening: 'عم بفتح الميكروفون', listening: 'عم بسمعك', thinking: 'لحظة، عم بفكر', speaking: 'اضغط لتقاطعني',
+  inbox: ['بقرأ الزحمة', 'بدالك.'], inboxBody: 'بمشي على إيميلاتك وبفرزها: شو بده ردّك، شو بستنى، وشو ما إله لزوم.', b0: 'بدهم ردّك', b1: 'بستنّوا', b2: 'ما إلهم لزوم', sampleInbox: 'بريد تجريبي. أشّر على سطر لتشوف حلقته.',
+  day: ['يومك', 'بلفّ حواليك.'], dayBody: 'لفّ على الحلقة ولاقي وقت فاضي. بشوف تقويم جوجل، بحجز الاجتماع، وبعطيك ملخص يومك قبل ما تسأل.', free: 'فاضي', busy: ['مكالمة الفريق', 'غدا', 'وقت دراسة'], book: t => `احجز ${t}`, bookSay: t => `احجزيلي اجتماع اليوم الساعة ${t}`, hours: 'الوقت', sampleDay: 'يوم تجريبي.',
+  words: ['احكيها بالعربي.', 'احكيها بالإنجليزي.'], wordsBody: 'بفهم الثنتين وبجاوبك باللغة اللي بتحكيها. اكتب كلمة تحت وبكتبلك إياها بالضو.',
+  yes: ['ولا إشي بطلع', 'إلا بموافقتك.'], yesBody: 'قبل ما أبعث إيميل أو أحجز اجتماع، بوقف وبسألك. اضغط مطوّل لتوافق. إذا تركت بكير، ما بصير إشي.', yesAct: 'نقل مكالمة الخميس للأحد الساعة 10:00', hold: 'اضغط مطوّل للموافقة', sampleAct: 'طلب تجريبي. جرّبه.', done: 'تمت الموافقة. بهاي اللحظة ببعثه.', nope: 'انلغى. ما انبعث إشي.',
+  bye: ['احكي معي.'], start: 'ابدأ الحكي', stack: 'مبنية على n8n وGoogle Gemini وGmail وGoogle Calendar وSupabase.', credit: 'الصوت من ElevenLabs (elevenlabs.io)',
+  back: 'رجوع', listen: 'اسمع', stop: 'وقّف', copy: 'انسخ', copied: 'انتسخ', say: 'اكتب للارا', send: 'ابعث', mic: 'احكي', cmds: 'الأوامر',
+  ghosts: ['اسألني أي إشي', 'ذكّريني الساعة 6 أحكي مع أحمد', 'دوّريلي على النت عن شغل بعمّان', 'عندي امتحان 10 كانون الثاني، اعمليلي خطة دراسة', 'اكتبيلي رد لطيف على إيميل متأخر', 'اضغط / للأوامر'],
+  chips: [['شو بتقدري تعملي؟', 1], ['ورجيني طلبات الشغل'], ['اعمليلي خطة دراسة لامتحاناتي']],
+  menu: ['احكي بصوتك', 'Switch to English', 'تشغيل الصوت أو إيقافه', 'شوف البريد', 'شوف اليوم', 'شوف اللغات', 'شوف الموافقة', 'غيّر الخلفية', 'هدّي الحركة', 'امسح المحادثة', 'ملخص يومك', 'مهامك', 'تذكيراتك', 'طلبات الشغل', 'مواعيد من صورة', 'صحّيني بكلمة «هاي لارا»'],
+  noMic: 'الميكروفون مسكّر بهاي النافذة، فهذا بس عرض للحركة. اكتب تحت، أو افتح الصفحة بكروم لتحكي.', noWords: 'هذا المتصفح ما بحوّل الكلام لنص. اكتب تحت، أو افتح الصفحة بكروم.',
+  preview: 'نسخة تجريبية: Claude بجاوب هلأ، ونظام لارا الخاص جاي بعده.', offline: 'ما بقدر أجاوب بهاي النافذة لسا. نظامي الخاص بنربط بالخطوة الجاي، وبعدها بجاوبك هون.', busyNow: 'رسائل كثيرة مرة وحدة. استنى شوي وابعثها مرة ثانية.', failed: 'ما وصلت الرسالة. ابعثها مرة ثانية.', cleared: 'انمسحت المحادثة.', motionOn: 'شغّل الحركة',
+  noVoice: 'صوتي مش متاح هلأ، فكتبتلك الجواب.', late: 'طوّلت بالجواب فوقّفت الانتظار. جرّب كمان شوي.', noBrain: 'مش قادرة أوصل لـ n8n هلأ. تأكد إنه شغّال وإن نظامي مفعّل، وابعثها مرة ثانية.',
+  ask: { email: 'إيميل جديد', reply: 'رد على إيميل', event: 'موعد جديد', meeting: 'اجتماع مع ضيوف', move: 'نقل موعد', to: 'إلى', guests: 'الضيوف', subject: 'العنوان', about: 'الموضوع', when: 'الوقت', now: 'هلأ', next: 'الوقت الجديد', yes: 'موافق', no: 'إلغاء', wait: 'عم بشتغل عليها',
+    sent: 'تمت الموافقة. انبعث الإيميل.', booked: 'تمت الموافقة. صار على تقويمك.', moved: 'تمت الموافقة. انتقل الموعد.', cancelled: 'انلغى. ما انبعث ولا انحجز إشي.', expired: 'استنّت أكثر من 30 دقيقة، فما عملتها. اطلبها مني كمان مرة.', gone: 'هاي استُخدمت أو انلغت قبل. ما صار إشي هلأ.', failed: 'ما زبطت. اطلبها مني كمان مرة.', unsure: 'انقطع الاتصال ومش متأكدة إذا زبطت. شوف Gmail أو تقويمك قبل ما تطلبها كمان مرة.', offline: 'مش قادرة أوصل لـ n8n هلأ. جرّب كمان مرة.', old: 'في مسودة أحدث منها.', plan: 'عدة مواعيد', planHint: 'شيل الإشارة عن اللي ما بدك ياه.', partly: (n, all) => `تمت الموافقة. صار على تقويمك ${n} من ${all}. الباقي ما زبط.` },
+  my: { photo: 'ضيف صورة', photoSay: 'طلّعي المواعيد من هالصورة', photoIn: 'هاي المواعيد اللي لقيتها بالصورة.', photoNone: 'ما لقيت بالصورة موعد إله تاريخ ووقت.', photoBig: 'ما بقدر أفتح هالملف. استخدم صورة JPG أو PNG.', drop: 'اترك الصورة هون',
+    loading: 'عم بقرأ تقويمك وبريدك الحقيقي. هذا مثال لحد ما أخلص.', off: 'مش قادرة أوصل لـ n8n، فهذا بس مثال.', part: 'ما قدرت أقرأ هالقسم هلأ، فهذا مثال.', at: t => `من Gmail تبعك، ${t}.`, dayAt: t => `من تقويم جوجل تبعك، ${t}.`, again: 'حدّث', wait: 'ما ردّوا لسا', more: n => `وكمان ${n} بهالمجموعة.`, none: 'ما في إشي هون.',
+    today: 'اليوم', tabs: ['يومك', 'المهام', 'التذكيرات'], events: n => n === 0 ? 'ما في إشي مخطط.' : n === 1 ? 'موعد واحد.' : n === 2 ? 'موعدين.' : n < 11 ? `${n} مواعيد.` : `${n} موعد.`, next: 'الجاي', allDay: 'كل اليوم', untitled: 'مشغول', bookSay: (d, t) => `احجزيلي اجتماع ${d} الساعة ${t}`, past: 'راح وقته',
+    noTasks: 'ما في مهام مفتوحة.', addTask: 'ضيف مهمة', addSay: 'ضيفي مهمة: ', noRem: 'ما في تذكيرات.', addRem: 'ضيف تذكير', remSay: 'ذكّريني الساعة 18:00 ', done: 'خلص', later: 'بعد 10 دقايق', tick: 'خلصت', untick: 'رجّعها مفتوحة', tickFail: 'ما وصلت لـ n8n، فما تغيّر إشي. جرّب كمان مرة.', reminder: 'تذكير',
+    ready: 'ملخص يومك جاهز', building: 'ملخص يومك لسا مش جاهز. ثواني.', secToday: 'اليوم', secPrep: 'لاجتماعك الجاي', secMail: 'إيميلات بدها ردّك', secTasks: 'مهام مفتوحة', secRem: 'تذكيرات', secWait: 'ما ردّوا عليك لسا', freeDay: 'ما عندك إشي اليوم.', quiet: 'ما في إشي مستعجل ببريدك.', readMail: (f, s) => `شو مكتوب بالإيميل من ${f}؟ العنوان: ${s}`, chase: (f, s) => `اكتبي متابعة قصيرة ولطيفة لـ ${f} عن "${s}"`,
+    jobs: 'طلباتك', st: { offer: 'عرض', interview: 'مقابلة', in_review: 'قيد المراجعة', applied: 'انبعث', unfinished: 'ما اكتمل', rejected: 'ما زبط' }, all: n => `اعرض الكل (${n})`, noJobs: 'ما لقيت طلبات بآخر 120 يوم.', jobsAsk: 'ورجيني طلبات الشغل', briefAsk: 'ملخص يومي', sources: 'المصادر:',
+    hey: 'هاي لارا', heyOn: 'احكي «هاي لارا» طول ما الصفحة مفتوحة. وهي شغّالة، كروم ببعث اللي بسمعه الميكروفون لجوجل.', heyOff: '«هاي لارا» مسكّرة.', heyNo: '«هاي لارا» بدها كروم والميكروفون.' } },
+};
+
+/* ================================================================ helpers */
+const $ = id => document.getElementById(id), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), mix = (a, b, t) => a + (b - a) * t, ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const near = (cur, to, rate, dt) => cur + (to - cur) * (1 - Math.exp(-dt * rate));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+/* Motion follows the device's setting until the visitor chooses. The choice is remembered. */
+const quietPref = matchMedia('(prefers-reduced-motion: reduce)'), touch = matchMedia('(hover: none)'), calm = { choice: store.get('lara-motion'), matches: false }, calmNow = () => calm.choice ? calm.choice === 'calm' : quietPref.matches; calm.matches = calmNow();
+const RAMP = [[143, 230, 255], [111, 160, 255], [167, 139, 255], [245, 140, 255], [255, 156, 246]];
+const tone = k => { k = clamp(k) * 4; const i = Math.min(3, k | 0), f = k - i; return RAMP[i].map((v, j) => Math.round(mix(v, RAMP[i + 1][j], f))); };
+const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+let backdrop = clamp(+(store.get('lara-back') || 0) | 0, 0, 2);
+let lang = store.get('lara-lang') === 'ar' ? 'ar' : 'en', T = COPY[lang];
+const rtl = () => lang === 'ar';
+
+/* ================================================================== state */
+const BANDS = 64, spec = new Uint8Array(BANDS);
+const goal = { hear: 0, speak: 0, think: 0, hover: 0, chat: 0, hold: 0, pull: 0 }, live = { ...goal };
+let state = 'idle', since = 0, level = 0, slowLevel = 0, beat = 0, lastBeat = 0, kick = 0, pulse = 0, shock = -1, shockK = 1, warp = 0, warpT = 0, mode = 'type';
+const boom = (k = 1) => { if (calm.matches) return; shock = 0; shockK = k; };
+const mouse = { x: -999, y: -999, vx: 0, vy: 0, sx: 0, sy: 0, on: 0, rest: 9, seen: false }, trail = Array.from({ length: 6 }, () => [-999, -999, 0]);
+let view = { w: innerWidth, h: innerHeight, narrow: false, cx: 0, cy: 0, s: 1, r0: 1 }, pos = 0, sortP = 0, hot = -1, pick = 58, held = 0;
+function setMotion(choice) {
+  if (choice) { calm.choice = choice; store.set('lara-motion', choice); } calm.matches = calmNow(); root.classList.toggle('calm', calm.matches); $('motion').hidden = !calm.matches; stale();
+  if (calm.matches) { $$('.g').forEach(g => { g.removeAttribute('style'); g._v = g._f = g._o = null; g._k = 0; }); $$(PULLED).forEach(b => { b._x = b._y = 0; b.style.translate = b._v = ''; }); $('bar').style.transform = bar.tf = ''; sparks.length = flying.length = 0; } else if (choice) { boom(1.3); beat = 1; }
+}
+quietPref.addEventListener('change', () => setMotion()); $('motion').onclick = () => { setMotion('full'); orb.focus({ preventScroll: true }); };
+const say = $('say'), log = $('log'), orb = $('orb'), root = document.documentElement;
+
+function setState(next) {
+  state = next; since = performance.now();
+  goal.hear = +(next === 'listening'); goal.think = +(next === 'thinking'); goal.speak = +(next === 'speaking');
+  $('hint').textContent = T[next === 'idle' ? 'tap' : next];
+  orb.setAttribute('aria-label', next === 'idle' ? T.orb : T[next]);
+  $('mic').setAttribute('aria-pressed', next === 'listening' || next === 'opening'); readScroll(); heyTick();
+}
+const tell = t => { $('tell').textContent = t || ''; readScroll(); };
+const announce = t => { $('live').textContent = t; };
+
+/* ================================================================== sound */
+let au = null, soundOn = false;
+function audio() {
+  if (au) return au; const c = new (window.AudioContext || window.webkitAudioContext)(), out = c.createGain(), pad = c.createGain(), lp = c.createBiquadFilter();
+  out.gain.value = 0; out.connect(c.destination); pad.gain.value = .5; lp.type = 'lowpass'; lp.frequency.value = 320; lp.Q.value = 3; lp.connect(pad); pad.connect(out);
+  [55, 82.41, 110.3, 164.6].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = i > 1 ? 'triangle' : 'sine'; o.frequency.value = f; g.gain.value = [.5, .3, .12, .06][i]; const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = .05 + i * .031; lg.gain.value = g.gain.value * .5; l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(lp); o.start(); l.start(); });
+  return au = { c, out, lp };
+}
+function setSound(on) { soundOn = on; const a = audio(); a.c.resume(); a.out.gain.setTargetAtTime(on ? .22 : 0, a.c.currentTime, .4); $('sound').setAttribute('aria-pressed', on); }
+function blip(f = 660, len = .09, vol = .16, to = f * 1.5) { if (!soundOn || !au) return; const { c, out } = au, o = c.createOscillator(), g = c.createGain(), t = c.currentTime; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len); }
+
+/* =================================================== language and headings */
+function fillHeadings() {
+  $$('[data-h]').forEach(h => { const lines = T[h.dataset.h]; h.setAttribute('aria-label', lines.join(' ')); h.replaceChildren(...lines.map(line => { const l = document.createElement('span'); l.className = 'l'; l.setAttribute('aria-hidden', 'true');
+    // Latin moves letter by letter, Arabic word by word so its letters stay joined.
+    l.append(...(rtl() ? line.split(/(?<= )/) : [...line]).map(c => { const g = document.createElement('span'); g.className = 'g'; g.textContent = c; return g; })); return l; })); });
+}
+function setLang(l) {
+  lang = l; T = COPY[l]; store.set('lara-lang', l); root.lang = l; root.dir = rtl() ? 'rtl' : 'ltr';
+  $$('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; }); $$('.copy').forEach(e => { e.replaceChildren(...e.textContent.split(/(?<= )/).map((w, i) => { const s = document.createElement('span'); s.className = 'cw'; s.style.setProperty('--i', i); s.textContent = w; return s; })); }); $$('#top nav button').forEach((b, i) => { b.textContent = T.nav[i]; });
+  $('lang').textContent = T.other; $('lang').setAttribute('aria-label', T.otherName); $('lang').lang = rtl() ? 'en' : 'ar';
+  for (const [id, k] of [['sound', 'sound'], ['send', 'send'], ['mic', 'mic'], ['slash', 'cmds']]) { $(id).setAttribute('aria-label', T[k]); $(id).title = T[k]; } $('pic').title = T.my.photo; $('pic').setAttribute('aria-label', T.my.photo); $('hey').lastChild.textContent = T.my.hey;
+  say.placeholder = T.say; say.setAttribute('aria-label', T.say); $('hours').setAttribute('aria-label', T.hours); $('menu').setAttribute('aria-label', T.cmds);
+  fillHeadings(); showHome(); setState(state); ghost.i = 0; ghost.t = 0; $$('#log .acts').forEach(a => { a.children[a.children.length - 1].textContent = T.copy; if (a.children[1]) a.children[0].textContent = T.listen; });
+}
+
+/* ================================================================= travel */
+const secs = [0, 1, 2, 3, 4, 5].map(i => $('c' + i));
+function goTo(i) { if (goal.chat) closeChat(); scrollTo({ top: secs[i].offsetTop + (i === 1 ? innerHeight * .85 : i ? innerHeight * .3 : 0), behavior: calm.matches ? 'auto' : 'smooth' }); }
+$$('#top nav button').forEach(b => b.onclick = () => goTo(+b.dataset.go));
+$('lang').onclick = () => { setLang(rtl() ? 'en' : 'ar'); boom(); };
+$('sound').onclick = () => { setSound(!soundOn); blip(440, .3, .2, 880); };
+let secAt = null, hereWas = -1;
+function readScroll() {
+  stale(); const y = scrollY, H = innerHeight; pos = 0; secAt ||= secs.map(s => [s.offsetTop, s.offsetHeight]);
+  secs.forEach((s, i) => { const a = secAt[i][0], b = a + secAt[i][1] - H; if (y >= a) pos = i + (y > b && i < 5 ? clamp((y - b) / H) : 0); if (i === 1) sortP = clamp((y - a + H * .25) / Math.max(1, b - a + H * .1)); });
+  const here = Math.round(pos); if (here !== hereWas) $$('#top nav button').forEach(b => { const on = +b.dataset.go === here; if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); hereWas = here;
+  secs.forEach((s, i) => { const on = Math.abs(pos - i) < .5; if (on !== s._in) { s._in = on; s.classList.toggle('in', on); if (on && i === 1) countUp(); } });
+  $('chips').classList.toggle('off', pos > .35 || goal.chat === 1 || !!say.value || state !== 'idle' || !!$('tell').textContent);
+}
+addEventListener('scroll', readScroll, { passive: true });
+function countUp() { if (calm.matches) return; $$('#sort b').forEach((b, i) => { b._c = (b._c || 0) + 1; const my = b._c, n = counts()[i], t0 = performance.now() + i * 160; const f = () => { if (b._c !== my) return; const k = clamp((performance.now() - t0) / 1100); b.textContent = Math.round(n * (1 - (1 - k) ** 3)); if (k < 1) requestAnimationFrame(f); }; f(); }); }
+/* Labels decode themselves when you point at them, and buttons lean towards the cursor. */
+function scramble(el) { if (calm.matches || el._s || /[\u0600-\u06FF]/.test(el.textContent)) return; const text = el.textContent, w = el.offsetWidth, t0 = performance.now(), G = '/\\|<>-_=+*01'; el._s = 1; el.style.width = w + 'px'; const f = () => { const n = (performance.now() - t0) / 26; if (el._now !== undefined && el.textContent !== el._now) { el._s = 0; el._now = undefined; el.style.width = ''; return; } if (n > text.length + 4) { el.textContent = text; el._s = 0; el._now = undefined; el.style.width = ''; return; } el.textContent = el._now = [...text].map((c, i) => c === ' ' || i < n - 4 ? c : i < n ? G[Math.random() * G.length | 0] : c).join(''); requestAnimationFrame(f); }; f(); }
+addEventListener('pointerover', e => { const b = e.target.closest?.('#top nav button,#chips button,#start,#book,#back'); if (b && e.pointerType === 'mouse') scramble(b); });
+const PULLED = '#top button,#chips button,.key,#bar button,#back';
+/* Positions are read together at the start of a frame and kept, so drawing never forces the browser to lay the page out again. */
+const geo = { old: true, t: 0, keys: [], heads: [], bar: { left: 0, top: 0, width: 1, height: 66 } }; function stale() { geo.old = true; }
+function look(dt) {
+  geo.t += dt; if (!geo.old && geo.t < .5) return; geo.old = false; geo.t = 0; const b = $('bar'), q = b.getBoundingClientRect(); geo.bar = { left: q.left, top: q.top, width: b.offsetWidth, height: b.offsetHeight }; if (calm.matches) { geo.keys = geo.heads = []; return; }
+  geo.keys = touch.matches ? [] : $$(PULLED).map(b => { const r = b.getBoundingClientRect(); return { b, x: r.left + r.width / 2 - (b._x || 0), y: r.top + r.height / 2 - (b._y || 0), w: r.width, h: r.height }; }).filter(k => k.w && k.y + k.h / 2 > 0 && k.y - k.h / 2 < view.h);
+  geo.heads = goal.chat ? [] : $$('[data-h]').map(h => { const r = h.getBoundingClientRect(); if (r.bottom < 0 || r.top > view.h) return null; const gs = $$('.g', h); return { h, gs, r, c: gs.map(g => { const own = g.offsetParent === h; return [r.left + g.offsetLeft - (own ? 0 : h.offsetLeft) + g.offsetWidth / 2, r.top + g.offsetTop - (own ? 0 : h.offsetTop) + g.offsetHeight / 2]; }) }; }).filter(Boolean);
+}
+function magnets(dt) { for (const { b, x, y, w, h } of geo.keys) { const dx = mouse.x - x, dy = mouse.y - y, reach = 46 + Math.max(w, h) * .55, k = mouse.on * clamp(1 - Math.hypot(dx * Math.min(1, 90 / w), dy) / reach); if (!k && !b._v) continue; b._x = near(b._x || 0, dx * k * .34, 11, dt); b._y = near(b._y || 0, dy * k * .34, 11, dt); const v = Math.abs(b._x) + Math.abs(b._y) < .1 ? '' : `${b._x.toFixed(1)}px ${b._y.toFixed(1)}px`; if (b._v !== v) b.style.translate = b._v = v; } }
+
+/* ==================================================== chapters you can use */
+$$('#sort button').forEach(b => { const on = () => hot = +b.dataset.band > 2 ? -1 : +b.dataset.band, off = () => hot = -1; b.addEventListener('pointerenter', on); b.addEventListener('pointerleave', off); b.addEventListener('focus', on); b.addEventListener('blur', off); b.onclick = () => { on(); boom(); blip(300 + 180 * +b.dataset.band, .2); if (home?.emails) { band = +b.dataset.band; showInbox(); } }; });
+const SAMPLE = [[36, 40, 0], [48, 52, 1], [64, 70, 2]]; let BUSY = SAMPLE, paintDay = null; const busyAt = i => BUSY.find(b => i >= b[0] && i < b[1]);
+const hhmm = i => `${String(i >> 2).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`;
+function showPick() {
+  const b = busyAt(pick), real = !!home?.events, over = real && !day && pick < quarter(Date.now()) - 1; $('clock').textContent = hhmm(pick); $('slot').textContent = b ? (typeof b[2] === 'number' ? T.busy[b[2]] : b[2]) : over ? T.my.past : T.free; $('slot').title = b ? $('slot').textContent : ''; $('hours').value = pick; $('hours').setAttribute('aria-valuetext', `${hhmm(pick)}, ${$('slot').textContent}`);
+  $('book').textContent = T.book(hhmm(pick)); $('book').style.visibility = b || over ? 'hidden' : '';
+}
+$('hours').oninput = e => { pick = +e.target.value; showPick(); blip(380 + pick * 5, .05, .07); };
+$('book').onclick = () => prefill(home?.events && day ? T.my.bookSay(dayName(day, true), hhmm(pick)) : T.bookSay(hhmm(pick)));
+function prefill(t) { say.value = t; typed(); say.focus(); say.setSelectionRange(t.length, t.length); }
+{ let t0 = 0, raf = 0; const btn = $('hold'), LEN = 1150;
+  const step = () => { held = clamp((performance.now() - t0) / LEN); btn.style.setProperty('--p', held); if (held >= 1) { t0 = 0; $('verdict').textContent = T.done; boom(); pulse = 1; blip(520, .5, .22, 1040); setTimeout(() => { held = 0; btn.style.setProperty('--p', 0); }, 1500); return; } raf = requestAnimationFrame(step); };
+  const down = () => { if (t0 || held >= 1) return; t0 = performance.now(); $('verdict').textContent = ''; step(); }, up = () => { if (!t0) return; t0 = 0; cancelAnimationFrame(raf); held = 0; btn.style.setProperty('--p', 0); $('verdict').textContent = T.nope; };
+  btn.addEventListener('pointerdown', e => { btn.setPointerCapture(e.pointerId); down(); }); btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('contextmenu', e => e.preventDefault());
+  btn.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) down(); } }); btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') up(); }); btn.addEventListener('blur', up); }
+
+/* ================================================================ the mind */
+/* The addresses live in config.js, which is never committed: they can read his Gmail and Calendar. Copy config.example.js to config.js and fill it in.
+   Without it the page still opens, and shows its samples. */
+const N8N = { base: 'http://localhost:5678/webhook/', answer: 'lara-answer', ears: 'lara-ears', approve: 'lara-approve', data: 'lara-data', photo: 'lara-photo', ...window.LARA_CONFIG }, at = path => N8N.base.replace(/\/*$/, '/') + path;
+/* Her n8n webhook: the production address, not the test one. It gets {text, lang, history, sessionId} and answers {text, clip, audio}:
+   text is the written details, clip is the id of the line Mimi says (see LINES), audio is an mp3 as base64 or null. No keys here: anyone can read this page. */
+const LARA_WEBHOOK = at(N8N.answer), PATIENCE = 88000;   // how long she may think, in ms
+/* Her ears: the page records his voice and sends it here. n8n answers {text}: his words in the language he spoke, Arabic or English. */
+const LARA_EARS = at(N8N.ears);
+/* His yes: every email or event waits in n8n under a one-time id. This page sends only the id and his decision, so what he sees is what goes out. */
+const LARA_APPROVE = at(N8N.approve);
+let decided = [];                                                           // what he did with her drafts in this conversation, so she knows
+const newSession = () => crypto.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+let session = newSession();                                                 // one id per conversation, for the memory in n8n
+async function askN8n(text, signal) {
+  const c = new AbortController(), stop = () => c.abort(); let late = false; signal.addEventListener('abort', stop); const clock = setTimeout(() => { late = true; stop(); }, PATIENCE);
+  try {
+    let r; try { r = await fetch(LARA_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang, history: said.slice(-12), sessionId: session, done: decided.slice(-5) }), signal: c.signal }); } catch (e) { throw late || signal.aborted ? e : { code: 'unreachable' }; }
+    if (!r.ok) throw { code: r.status === 404 ? 'unreachable' : 'http' }; let j = await r.json(); if (Array.isArray(j)) j = j[0];
+    if (typeof j?.text !== 'string' || !j.text.trim()) throw { code: 'empty' }; return { text: j.text.trim(), clip: j.clip, audio: typeof j.audio === 'string' && j.audio ? j.audio : null, action: j.action?.id && T.ask[j.action.kind] ? j.action : null, sources: Array.isArray(j.sources) ? j.sources : [], reminders: Array.isArray(j.reminders) ? j.reminders : [], tools: String(j.tools || '') };
+  } catch (e) { throw late ? { code: 'late' } : e; } finally { clearTimeout(clock); signal.removeEventListener('abort', stop); }
+}
+/* ================================================================ his real day
+   One n8n run brings everything the page shows: {events, emails, tasks, reminders, waiting, prep}. It is kept for 15 minutes in this browser,
+   so a reload does not cost a run. Without n8n the page shows its samples and says so. Everything is written with textContent, never as HTML. */
+const LARA_DATA = at(N8N.data), LARA_PHOTO = at(N8N.photo);
+const TZ = 'Asia/Amman', KEEP = 15 * 60e3, dayOf = d => new Date(d).toLocaleDateString('en-CA', { timeZone: TZ }), clockOf = d => new Date(d).toLocaleTimeString('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }), quarter = d => { const [h, m] = clockOf(d).split(':'); return h * 4 + m / 15; };
+let home = null, homeAt = 0, homeWait = null, homeOld = false, homeOff = false, reminders = [], day = 0, band = 0, tab = 0;
+const loc = () => rtl() ? 'ar-JO-u-nu-latn' : 'en-GB', dayKey = n => dayOf(Date.now() + n * 864e5), dayName = (n, long) => n || long ? new Date(Date.now() + n * 864e5).toLocaleDateString(loc(), { timeZone: TZ, weekday: long ? 'long' : 'short', day: 'numeric', ...(long ? { month: 'long' } : {}) }) : T.my.today;
+async function askData(body, ms = 60000) { const c = new AbortController(), clock = setTimeout(() => c.abort(), ms); try { const r = await fetch(LARA_DATA, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); return r.ok ? await r.json() : null; } catch { return null; } finally { clearTimeout(clock); } }
+function takeHome(d, at) {                                                  // a part n8n could not read stays a sample
+  const gone = new Set(d.missing || []), list = k => !gone.has(k) && Array.isArray(d[k]) ? d[k] : null; home = { events: list('events'), emails: list('emails'), tasks: list('tasks'), waiting: list('waiting') || [], prep: d.prep || null }; if (list('reminders')) reminders = d.reminders; homeAt = at; homeOff = false; homeOld = false; day = 0; band = home.emails?.some(m => m.band === 0) ? 0 : 1;
+  const next = home.events && eventsOn(0).find(e => !e.allDay && new Date(e.end) > Date.now()), now = Math.min(95, Math.ceil(quarter(Date.now()))); if (home.events) pick = next ? Math.floor(quarter(next.start)) : now;
+}
+const saveHome = () => { if (home) store.set('lara-home', JSON.stringify({ at: homeAt, d: { ...home, reminders, missing: ['events', 'emails', 'tasks'].filter(k => !home[k]) } })); };
+function startHome() { let kept = null; try { kept = JSON.parse(store.get('lara-home')); } catch {} if (kept?.d && dayOf(kept.at) === dayOf(Date.now())) { takeHome(kept.d, kept.at); showHome(); } if (!home || Date.now() - homeAt > KEEP) loadHome(true); setInterval(remind, 5000); remind(); }
+function loadHome(now) {                                                    // one run at a time
+  if (homeWait || !now) return homeWait; homeOld = false; homeWait = askData({ do: 'home' }, 80000).then(d => { homeWait = null; if (d?.tasks) { takeHome(d, Date.now()); saveHome(); if (Math.round(pos) === 1 && !goal.chat) countUp(); } else homeOff = true; showHome(); return !!d?.tasks; }); showNotes(); return homeWait;
+}
+function eventsOn(n) { const key = dayKey(n); return (home?.events || []).filter(e => e.allDay ? e.start <= key && e.end > key : dayOf(e.start) <= key && (dayOf(e.end) > key || (dayOf(e.end) === key && quarter(e.end) > 0) || dayOf(e.start) === key)); }
+const counts = () => home?.emails ? [0, 1, 2].map(b => mailsOf(b).length).concat(home.waiting.length) : [3, 9, 41, 0];
+function mailsOf(b) { const seen = new Set(); return (home?.emails || []).filter(m => m.band === b && !seen.has(m.from + m.subject) && seen.add(m.from + m.subject)); }
+
+/* small pieces of the lists */
+const cell = (cls, t) => { const s = document.createElement('span'); s.className = cls; s.textContent = t; if (cls !== 'at') s.title = t; return s; };
+const button = (cls, t, go) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = t; b.onclick = go; return b; };
+const tickBox = (on, name) => { const b = button('tick', ''); b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', on); b.setAttribute('aria-label', name); return b; };
+const rows = list => { const ul = document.createElement('ul'); ul.className = 'rows'; ul.append(...list); return ul; };
+const item = (...x) => { const li = document.createElement('li'); li.append(...x); return li; };
+const mailRow = m => { const b = button('go', '', () => submit(T.my.readMail(m.from, m.subject))); b.append(cell('who', m.from), cell('what', m.subject)); return item(b); };
+const waitRow = m => { const b = button('go', '', () => submit(T.my.chase(m.to, m.subject))); b.append(cell('who', m.to), cell('what', m.subject)); return item(b); };
+const range = e => `\u2066${clockOf(e.start)}–${clockOf(e.end)}\u2069`;   // stays left to right inside Arabic
+const eventRow = e => item(cell('at', e.allDay ? T.my.allDay : range(e)), cell('t', e.title || T.my.untitled));
+function taskRow(t) {
+  const b = tickBox(!!t.off, t.title), li = item(b, cell('t', t.title)); if (t.due) li.append(cell('at', new Date(t.due).toLocaleDateString(loc(), { timeZone: TZ, day: 'numeric', month: 'short' }))); li.classList.toggle('off', !!t.off);
+  b.onclick = async () => { unlock(); t.off = !t.off; const was = !t.off; showTasks(); saveHome(); blip(660, .2, .12, 990); if (t.off && state === 'idle') sayClip('task_done'); if (!(await askData({ do: 'task_done', id: t.id, undo: was }, 25000))?.ok) { t.off = was; showTasks(); saveHome(); tell(T.my.tickFail); } }; li._sync = () => { b.setAttribute('aria-checked', !!t.off); li.classList.toggle('off', !!t.off); }; li._task = t; return li;
+}
+const showTasks = () => { $$('.rows li').forEach(li => li._sync?.()); showTabs(); };
+const remTime = r => (dayOf(r.due) === dayKey(0) ? '' : new Date(r.due).toLocaleDateString(loc(), { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }) + ', ') + clockOf(r.due);
+const remRow = r => item(cell('at', remTime(r)), cell('t', r.what), button('small', T.my.done, () => endReminder(r)));
+
+/* the Inbox and Day chapters */
+function showHome() { setBusy(); showChips(); showInbox(); showDay(); showNotes(); stale(); }
+function showChips() { const make = (t, go, cls) => button(cls || '', t, go); $('chips').replaceChildren(...(home ? [make(T.my.ready, () => briefing(), 'ready')] : []), ...T.chips.map(([t, go]) => make(t, () => go ? goTo(go) : submit(t)))); stale(); }
+function showInbox() {
+  const real = !!home?.emails, list = band === 3 ? home?.waiting || [] : mailsOf(band); $('c1').classList.toggle('real', real); $$('#sort button').forEach((b, i) => { if (real) b.setAttribute('aria-pressed', i === band); else b.removeAttribute('aria-pressed'); }); $$('#sort b').forEach((b, i) => { b._c = (b._c || 0) + 1; b.textContent = counts()[i]; }); $$('#sort span')[3].textContent = T.my.wait;
+  $('mails').replaceChildren(...(real ? list.length ? list.slice(0, 4).map(band === 3 ? waitRow : mailRow) : [item(cell('t', T.my.none))] : [])); showNotes(); stale();
+}
+function note(p, real, text) {
+  const again = () => { const b = button('', T.my.again, () => { b.disabled = true; loadHome(true); }); return b; }; p.replaceChildren(real ? text : homeWait && !homeOff ? T.my.loading : homeOff ? T.my.off : home ? T.my.part : p.id === 'inNote' ? T.sampleInbox : T.sampleDay, ...(homeWait ? [] : [' ', again()]));
+}
+function showNotes() { const list = band === 3 ? home?.waiting || [] : mailsOf(band), over = list.length - 4, at = clockOf(homeAt || Date.now()); note($('inNote'), !!home?.emails, (over > 0 ? T.my.more(over) + ' ' : '') + T.my.at(at)); note($('dayNote'), !!(tab ? home : home?.events), T.my.dayAt(at)); if (home && tab) $('dayNote').replaceChildren(); }
+function setBusy() { const key = dayKey(day); BUSY = home?.events ? eventsOn(day).filter(e => !e.allDay).map(e => { const a = dayOf(e.start) < key ? 0 : Math.floor(quarter(e.start)); return [a, dayOf(e.end) > key ? 96 : Math.max(a + 1, Math.ceil(quarter(e.end))), e.title || T.my.untitled]; }) : SAMPLE; paintDay?.(); }
+function showTabs() { const n = [0, home?.tasks?.filter(t => !t.off).length || 0, reminders.length]; $$('#tabs button').forEach((b, i) => { b.textContent = T.my.tabs[i] + (n[i] ? ` ${n[i]}` : ''); b.setAttribute('aria-selected', i === tab); b.tabIndex = i === tab ? 0 : -1; }); }
+function showDay() {
+  $('c2').classList.toggle('real', !!home); if (!home) tab = 0; showTabs(); $('ringpane').hidden = tab !== 0; $('list').hidden = tab === 0; $('days').style.display = $('sum').style.display = home && !home.events ? 'none' : '';
+  if (home?.events) { $('days').replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(n => { const b = button(eventsOn(n).length ? 'has' : '', dayName(n), () => { day = n; const e = eventsOn(n).find(e => !e.allDay); if (e) pick = Math.floor(quarter(e.start)); else if (n) pick = 40; setBusy(); showDay(); blip(380 + n * 40, .08, .08); }); b.setAttribute('aria-pressed', n === day); return b; }));
+    const on = eventsOn(day), next = !on.length && !day && home.events.find(e => !e.allDay && new Date(e.start) > Date.now()); $('sum').textContent = T.my.events(on.length) + (on.length ? ' ' + on.map(e => (e.allDay ? '' : clockOf(e.start) + ' ') + (e.title || T.my.untitled)).join(rtl() ? '، ' : ', ') : next ? ` ${T.my.next}: ${new Date(next.start).toLocaleDateString(loc(), { timeZone: TZ, weekday: 'long' })} ${clockOf(next.start)}, ${next.title || T.my.untitled}` : ''); $('sum').title = $('sum').textContent; }
+  if (tab === 1) fillList(home.tasks?.length ? home.tasks.map(taskRow) : null, T.my.noTasks, T.my.addTask, T.my.addSay); if (tab === 2) fillList(reminders.length ? [...reminders].sort((a, b) => new Date(a.due) - new Date(b.due)).map(remRow) : null, T.my.noRem, T.my.addRem, T.my.remSay); showPick(); showNotes(); stale();
+}
+function fillList(list, none, add, start) { const p = document.createElement('p'); p.textContent = none; const k = button('key', add, () => prefill(start)); if (list) k.style.marginTop = '14px'; $('list').replaceChildren(list ? rows(list) : p, k); }
+function openTab(i) { tab = home ? i : 0; showDay(); goTo(2); }
+$$('#tabs button').forEach((b, i) => { b.onclick = () => { tab = i; showDay(); blip(420 + i * 80, .08, .08); }; b.addEventListener('keydown', e => { const go = { ArrowRight: rtl() ? -1 : 1, ArrowLeft: rtl() ? 1 : -1 }[e.key]; if (go) { tab = (tab + go + 3) % 3; showDay(); $$('#tabs button')[tab].focus(); } }); });
+function booked(a, skip = []) {                                             // what he just approved shows at once, without another run
+  if (!home?.events || !['event', 'meeting', 'plan'].includes(a.kind)) { if (a.kind === 'move') homeOld = true; return; } const add = a.kind === 'plan' ? a.items.filter((_, i) => !skip.includes(i)) : [a]; home.events = [...home.events, ...add.map(x => ({ title: x.title, start: x.start, end: x.end, allDay: false }))].sort((x, y) => new Date(x.start) - new Date(y.start)); saveHome(); setBusy(); showDay();
+}
+
+/* Reminders ring while the page is open, or the next time he opens it. */
+let snooze = {}; try { snooze = JSON.parse(store.get('lara-snooze')) || {}; } catch {}
+const rung = new Set(), pageName = document.title;
+function remind() {
+  const now = Date.now(); for (const r of reminders) { if (!r.id || rung.has(r.id) || !(new Date(snooze[r.id] || r.due) <= now)) continue; rung.add(r.id); const d = document.createElement('div'), b = document.createElement('b'), p = document.createElement('p'), row = document.createElement('div'); d.className = 'nudge'; d._id = r.id; b.textContent = `${T.my.reminder}, ${remTime(r)}`; p.textContent = r.what; p.dir = 'auto'; row.className = 'choose';
+    const yes = button('yes', T.my.done, () => endReminder(r)), no = button('', T.my.later, () => { snooze[r.id] = Date.now() + 6e5; store.set('lara-snooze', JSON.stringify(snooze)); rung.delete(r.id); d.remove(); nameTab(); }); row.append(yes, no); d.append(b, p, row); $('nudge').append(d); chime(); nameTab(); }
+}
+const nameTab = () => { const d = $('nudge').lastElementChild; document.title = d ? '● ' + d.querySelector('p').textContent : pageName; };
+function chime() { if (state === 'listening' || state === 'opening') { setTimeout(chime, 1500); return; } unlock(); if (!vox || vox.c.state !== 'running') { addEventListener('pointerdown', () => { if ($('nudge').firstChild) setTimeout(chime, 250); }, { once: true }); return; } const { c } = vox; [0, 1].forEach(k => [659.3, 880, 1318.5].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + k * 1.1 + i * .16; o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.2, t + .015); g.gain.exponentialRampToValueAtTime(.001, t + .75); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + .8); })); }
+async function endReminder(r) {
+  const was = reminders, sync = () => { saveHome(); showDay(); }; reminders = reminders.filter(x => x.id !== r.id); $$('.nudge').forEach(d => { if (d._id === r.id) d.remove(); }); $$('#log .rows li').forEach(li => { if (li._rem === r.id) li.remove(); }); nameTab(); sync(); blip(660, .2, .12, 990);
+  if (!(await askData({ do: 'reminder_done', id: r.id }, 25000))?.ok) { reminders = was; rung.add(r.id); sync(); tell(T.my.tickFail); } else { delete snooze[r.id]; store.set('lara-snooze', JSON.stringify(snooze)); }
+}
+
+/* A photo of a timetable or an invitation: made smaller here, read in n8n, and shown as a list he approves. */
+async function shrink(file) { const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas'); c.width = Math.max(1, bmp.width * k | 0); c.height = Math.max(1, bmp.height * k | 0); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height); bmp.close(); const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .86)); return { blob, url: URL.createObjectURL(blob) }; }
+async function sendPhoto(file) { if (!file) return; unlock(); let p; try { p = await shrink(file); } catch { tell(T.my.photoBig); return; } submit(say.value.startsWith('/') ? '' : say.value, false, p); }
+async function readPhoto(photo, note, signal) {
+  const f = new FormData(); f.append('note', note); f.append('photo', photo.blob, 'photo.jpg'); const c = new AbortController(), stop = () => c.abort(), clock = setTimeout(stop, PATIENCE); signal.addEventListener('abort', stop); let r; try { r = await fetch(LARA_PHOTO, { method: 'POST', body: f, signal: c.signal }); } catch (e) { throw signal.aborted ? e : { code: 'unreachable' }; } finally { clearTimeout(clock); }
+  if (!r.ok) throw { code: r.status === 404 ? 'unreachable' : 'http' }; const j = await r.json(), a = j.action?.items?.length ? j.action : null; return { text: (a ? T.my.photoIn : T.my.photoNone) + (j.unclear ? '\n' + j.unclear : ''), clip: a ? 'found_2' : 'nothing', action: a };
+}
+$('pic').onclick = () => $('file').click(); $('file').onchange = e => { sendPhoto(e.target.files[0]); e.target.value = ''; };
+addEventListener('paste', e => { const f = [...e.clipboardData?.files || []].find(f => f.type.startsWith('image/')); if (f) { e.preventDefault(); sendPhoto(f); } });
+addEventListener('dragover', e => { if (![...e.dataTransfer?.types || []].includes('Files')) return; e.preventDefault(); if (!root.classList.contains('drop')) { root.classList.add('drop'); tell(T.my.drop); } });
+const dropEnd = () => { if (root.classList.contains('drop')) { root.classList.remove('drop'); tell(''); } }; addEventListener('dragleave', e => { if (!e.relatedTarget) dropEnd(); }); addEventListener('drop', e => { if (!e.dataTransfer?.files.length) return; e.preventDefault(); dropEnd(); sendPhoto([...e.dataTransfer.files].find(f => f.type.startsWith('image/'))); });
+
+
+let sample = null, tts = null, said = [];                                  // said: [{role, content}]
+const ready = window.claude?.use ? Promise.all([claude.use('sample').then(s => sample = s), claude.use('tts').then(t => { tts = t; $$('.listen').forEach(b => b.hidden = !t && !b._clip); })]).catch(() => {}) : Promise.resolve();
+const RULES = `You are LARA, a warm, quick personal assistant with a dry sense of humour, talking on your own website. Reply in the language of the last message. For Arabic use natural Jordanian (Levantine) dialect and speak as a woman. Keep it under 70 words unless the person asks for a longer text. Plain text only: no markdown, no emoji.
+You are a preview: you are not connected to the person's Gmail or Google Calendar yet. Never invent emails, meetings or results, and never say you sent or booked anything. If they ask for that, say in one short sentence that the connection comes next, then help with what you can do now, such as writing the text. When fully connected you will sort Gmail, book meetings, give briefings, and always ask for approval before sending or booking.`;
+async function think(text, onText, signal) {
+  if (LARA_WEBHOOK) return askN8n(text, signal);
+  await Promise.race([ready, new Promise(r => setTimeout(r, 6000))]);
+  if (!sample) { await new Promise(r => setTimeout(r, 1100)); return { text: null }; }
+  const now = new Date().toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const r = await sample([{ role: 'user', content: `${RULES}\nThe person's local time: ${now}.` }, { role: 'assistant', content: 'Understood.' }, ...said.slice(-12)], { onText: ({ text }) => onText(text), signal, cache: false });
+  return { text: r.text };
+}
+
+/* ============================================================== her voice
+   Mimi recorded these 34 lines in both languages: voice/en/<id>.mp3 and voice/ar/<id>.mp3. n8n picks the line that fits its answer,
+   she says it, and the details appear in writing. wait_*, not_heard and error are said by the page itself.
+   Every sound plays through an analyser, so sense() moves the logo with her real voice. */
+const LINES = {
+  wait_1: ['One second, let me check.', 'لحظة، خليني أشوف.'], wait_2: ['Okay, I’m on it.', 'تمام، هلأ بشوفلك.'], wait_3: ['Give me a moment.', 'ثواني وبكون معك.'],
+  not_heard: ['Sorry, I didn’t catch that. Say it again?', 'ما سمعتك منيح. بتعيدها؟'], error: ['Something went wrong. Let’s try again.', 'صار في مشكلة. خلينا نجرب كمان مرة.'], hello_1: ['Hi, I’m LARA. What can I do for you?', 'أهلا، أنا لارا. كيف بقدر أساعدك؟'],
+  hello_2: ['Hey, good to hear from you. What do you need?', 'يا هلا فيك. شو بدك نعمل؟'], morning: ['Good morning. Let’s see what your day looks like.', 'صباح الخير. خلينا نشوف كيف يومك.'], inbox_new: ['Here’s what’s new in your inbox.', 'هاي آخر الإيميلات اللي وصلتك.'],
+  inbox_empty: ['Your inbox is quiet. Nothing new.', 'ما في إيميلات جديدة. الوضع هادي.'], email_read: ['Here’s what that email says.', 'هاد اللي مكتوب بالإيميل.'], email_draft: ['I wrote it for you. Have a look.', 'كتبتلك ياه. شوفه وخبرني.'],
+  schedule: ['Here’s your schedule.', 'هاي مواعيدك.'], schedule_free: ['Good news, you’re free.', 'خبر حلو، ما عندك إشي.'], free_times: ['These times work for you.', 'هاي الأوقات الفاضية عندك.'],
+  tasks_list: ['Here’s your to-do list.', 'هاي مهامك.'], tasks_empty: ['You have no open tasks. Nice.', 'ما عندك ولا مهمة. برافو عليك.'], task_added: ['Done, I added it to your list.', 'تمام، ضفتها على مهامك.'],
+  task_done: ['Nice, that one’s finished.', 'حلو، خلصنا منها.'], note_saved: ['Got it, I’ll remember that.', 'تمام، رح أتذكرها.'], note_found: ['Yes, I remember. Here it is.', 'آه، متذكرة. هاي هي.'],
+  contact_found: ['Found it. Here are the details.', 'لقيتلك ياه. هاي التفاصيل.'], contact_saved: ['Saved to your contacts.', 'حفظته عندك.'], found_1: ['Here’s what I found.', 'هاد اللي لقيته.'],
+  found_2: ['Take a look at this.', 'شوف هاي.'], answer_1: ['Sure. Here you go.', 'أكيد. تفضل.'], answer_2: ['Good question. Here’s what I think.', 'سؤال حلو. هاد رأيي.'],
+  nothing: ['I looked, but I couldn’t find anything.', 'دورت، بس ما لقيت إشي.'], question: ['I just need one more thing from you.', 'بس بدي منك معلومة صغيرة.'], cannot: ['I can’t do that from here yet.', 'هاي لسا ما بقدر أعملها من هون.'],
+  help: ['Here’s what I can do for you.', 'هاي الأشياء اللي بقدر أساعدك فيها.'], welcome: ['You’re welcome.', 'تكرم عينك.'], bye: ['Talk soon.', 'يلا، بنحكي.'],
+  intro: ['I am LARA, Abdalrhman’s personal assistant. I’m here to help you with your emails, calendar, tasks, contacts, and notes.', 'أنا لارا، المساعدة الشخصية لعبدالرحمن. أنا هون لأساعدك بإيميلاتك، ومواعيدك، ومهامك، وجهات اتصالك، وملاحظاتك.'],
+};
+const tongue = t => /[\u0600-\u06FF]/.test(t) ? 'ar' : /[A-Za-z]/.test(t) ? 'en' : lang;   // she answers in the language of the message
+const LISTS = ['inbox_new', 'email_read', 'schedule', 'tasks_list', 'note_found', 'contact_found', 'found_1', 'found_2'];   // these can hold names and titles in the other language
+const voiceOf = (msg, answer, id) => tongue(msg) === 'en' && !LISTS.includes(id) && (answer.match(/[\u0600-\u06FF]/g) || []).length > (answer.match(/[A-Za-z]/g) || []).length ? 'ar' : tongue(msg);
+const lineOf = (id, l) => LINES[id][l === 'ar' ? 1 : 0], tapes = {};
+function tape(id, l) { const k = l + '/' + id; return tapes[k] ??= fetch('voice/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Uint8Array(b)).catch(() => null).then(b => { if (!b) delete tapes[k]; return b; }); }
+let vox = null, playing = null;                                             // playing: the sound you hear now
+function unlock() {                                                         // called inside a click or a send, or Chrome blocks the sound
+  try { if (!vox) { const c = new (window.AudioContext || window.webkitAudioContext)(), an = c.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .7; an.connect(c.destination); vox = { c, an, f: new Uint8Array(an.frequencyBinCount), w: new Uint8Array(an.fftSize) }; for (const id in LINES) tape(id, lang); } if (vox.c.state !== 'running') vox.c.resume().catch(() => {}); } catch { vox = null; }
+}
+function unpack(b64) { try { const b = atob(b64.replace(/^data:[^,]*,/, '')), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; } catch { return null; } }
+async function prepare(clip) {                                              // the mp3 is kept small and opened again for every replay
+  if (!clip || !vox) return null; try { const buf = await vox.c.decodeAudioData(clip.slice().buffer); if (vox.c.state !== 'running') await Promise.race([vox.c.resume(), new Promise(r => setTimeout(r, 600))]); return vox.c.state === 'running' && buf.duration > .05 ? buf : null; } catch { return null; }
+}
+function play(buf, btn) {                                                   // true when she finished, false when somebody stopped her
+  quiet(); const src = vox.c.createBufferSource(), g = vox.c.createGain(), me = playing = { src, g }; vox.quiet = vox.loud = vox.top = undefined; src.buffer = buf; src.connect(g); g.connect(vox.an); if (btn) btn.textContent = T.stop; setState('speaking');
+  return new Promise(ok => { me.end = done => { if (playing === me) playing = null; if (btn) btn.textContent = T.listen; ok(done); }; src.onended = () => me.end(true); src.start(); });
+}
+function quiet() { const p = playing; if (!p) return; playing = null; p.src.onended = null; const t = vox.c.currentTime; p.g.gain.setValueAtTime(1, t); p.g.gain.linearRampToValueAtTime(0, t + .015); try { p.src.stop(t + .02); } catch {} p.end(false); }
+async function replay(clip, btn) {                                          // the Listen button: the saved sound, nothing is asked again
+  unlock(); if (btn._on) { btn._on = 0; quiet(); setState(turn ? 'thinking' : 'idle'); return; }
+  if (state === 'listening' || state === 'opening') { stopEars(); setState('idle'); } const my = btn._on = ++replay.n, buf = await prepare(clip); if (btn._on !== my || my !== replay.n) { if (btn._on === my) btn._on = 0; return; } if (!buf) { btn._on = 0; tell(T.noVoice); return; }
+  const done = await play(buf, btn); if (btn._on === my) btn._on = 0; if (done && state === 'speaking' && !playing) setState(turn ? 'thinking' : 'idle');
+}
+replay.n = 0;
+/* While an answer takes long, she says "One second, let me check", and "Give me a moment" when it takes very long. */
+const SLOW = [2600, 14000, 1300];                                           // in ms; the last one is after a spoken question, because writing it down took time already
+function fillWait(my, l, spoken) {
+  let over = false, busy = null; const say1 = async id => { const buf = await prepare(await tape(id, l)); if (!buf || over || turn !== my || state !== 'thinking') return; await (busy = play(buf)); if (turn === my && state === 'speaking' && !playing) setState('thinking'); };
+  const clocks = [setTimeout(() => say1(fillWait.n++ % 2 ? 'wait_2' : 'wait_1'), SLOW[spoken ? 2 : 0]), setTimeout(() => say1('wait_3'), SLOW[1])];
+  return () => { over = true; clocks.forEach(clearTimeout); return busy; };   // she finishes the word before she answers
+}
+fillWait.n = 0;
+
+/* =========================================================== conversation */
+let turn = null;                                                            // the running answer, so it can be stopped
+function openChat() { if (goal.chat) return; goal.chat = 1; root.classList.add('chat'); $('site').inert = true; readScroll(); }
+function closeChat() { hush(); if (homeOld) loadHome(true); goal.chat = 0; root.classList.remove('chat'); $('site').inert = false; tell(''); readScroll(); }
+function hush() { turn?.abort(); turn = null; stopEars(); tts?.stop?.(); replay.n++; quiet(); if (state !== 'idle') setState('idle'); }
+const sideOf = t => (t.match(/[A-Za-z\u00C0-\u024F\u0590-\u08FF\uFB1D-\uFEFC]/)?.[0] || (rtl() ? 'ا' : 'a')) >= '\u0590' ? 'rtl' : 'ltr';   // the words are separate boxes, so the browser can't tell by itself
+function line(cls, text) { const li = document.createElement('li'), p = document.createElement('p'); p.dir = sideOf(text || ''); li.className = cls; p.textContent = text || ''; li.append(p); log.append(li); down(); return li; }
+const down = () => { const t = $('talk'); t.scrollTop = t.scrollHeight; };
+function pour(p, text) {                                                    // words arrive one by one, out of focus first
+  const old = p._t || ''; if (!text.startsWith(old)) { p.textContent = ''; p._t = ''; return pour(p, text); } p.dir = sideOf(text);
+  const cut = Math.max(text.lastIndexOf(' '), text.lastIndexOf('\n')) + 1, next = p._all ? text : text.slice(0, cut); if (next.length <= old.length) return;
+  const made = [], flip = p.dir === 'rtl' ? 'ltr' : 'rtl'; let at0 = old.length, run = null, hang = [];
+  const close = () => { const z = run?.lastChild; if (z && /\s$/.test(z.textContent)) { z.textContent = z.textContent.trimEnd(); p.append(' '); } p.append(...hang); hang = []; run = null; };          // English inside an Arabic answer (or the other way) keeps its own word order
+  next.slice(old.length).split(/(?<=\s)/).forEach((w, i) => {
+    const s = document.createElement('span'), end = w.match(/\n+$/)?.[0], d = /[\u0590-\u08FF\uFB1D-\uFEFC]/.test(w) ? 'rtl' : /[A-Za-z\u00C0-\u024F]/.test(w) ? 'ltr' : '';
+    s.className = at0 < (p._lead || 0) ? 'w lead' : 'w'; at0 += w.length; s.style.animationDelay = Math.min(i, 60) * 24 + 'ms'; s.textContent = end ? w.slice(0, -end.length) : w; made.push(s);
+    if (!d && run) hang.push(s); else if (d === flip) { if (!run) { run = document.createElement('span'); run.dir = flip; p.append(run); } run.append(...hang, s); hang = []; } else { close(); p.append(s); }
+    if (end) { close(); p.append(end); }
+  }); close();
+  if (!calm.matches) { const few = made.slice(0, 40), at = few.map(s => s.getBoundingClientRect()); few.forEach((s, i) => { s.style.setProperty('--dx', ((view.cx - at[i].left) * .42).toFixed() + 'px'); s.style.setProperty('--dy', ((view.cy - at[i].top) * .42).toFixed() + 'px'); }); } p._t = next; beat = Math.max(beat, .5); kick = 1; blip(500 + Math.random() * 260, .05, .05); down();
+}
+function acts(li, text, clip) {
+  const d = document.createElement('div'); d.className = 'acts';
+  const a = document.createElement('button'); a.type = 'button'; a.className = 'listen'; a._clip = clip; a.hidden = !tts && !clip; a.textContent = T.listen; a.onclick = () => { if (clip) return replay(clip, a); if (state === 'speaking') { tts.stop(); setState('idle'); } else speak(text, a); };
+  const c = document.createElement('button'); c.type = 'button'; c.textContent = T.copy; c.onclick = async () => { try { await navigator.clipboard.writeText(text); c.textContent = T.copied; } catch { const r = document.createRange(); r.selectNodeContents(li.firstChild); getSelection().removeAllRanges(); getSelection().addRange(r); } setTimeout(() => c.textContent = T.copy, 1600); };
+  d.append(a, c); li.append(d); down(); return a;
+}
+/* The draft with Approve and Cancel. Nothing leaves before he presses Approve, and every draft works once. */
+let waiting = null;
+function approval(li, a) {
+  waiting?.(); const W = T.ask, box = document.createElement('div'), dl = document.createElement('dl'), res = document.createElement('p'), row = document.createElement('div'); box.className = 'ask'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', W[a.kind]);
+  const h = document.createElement('h3'); h.textContent = W[a.kind]; const put = (k, v) => { if (!v) return; const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = k; d.textContent = v; d.dir = sideOf(v); dl.append(t, d); };
+  const at = s => new Date(s).toLocaleString(rtl() ? 'ar-JO-u-nu-latn' : 'en-GB', { timeZone: 'Asia/Amman', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hour12: false }), hour = s => new Date(s).toLocaleTimeString('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit' }), day = s => new Date(s).toLocaleDateString('en-CA', { timeZone: 'Asia/Amman' });
+  const span = a.start && at(a.start) + ' – ' + (day(a.start) === day(a.end) ? hour(a.end) : at(a.end));
+  put(a.kind === 'meeting' ? W.guests : W.to, a.to); put(W.subject, a.subject); put(W.about, a.title); let boxes = null; if (a.kind === 'move') put(W.now, a.from && (a.from.length > 10 ? at(a.from) : a.from)); put(a.kind === 'move' ? W.next : W.when, span);
+  if (a.kind === 'plan') { const short = s => new Date(s).toLocaleDateString(rtl() ? 'ar-JO-u-nu-latn' : 'en-GB', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }), ul = document.createElement('ul'), hint = document.createElement('p'); ul.className = 'rows'; hint.textContent = W.planHint; h.textContent += ` (${a.items.length})`;
+    boxes = a.items.map(x => { const b = tickBox(true, x.title), row = document.createElement('li'); b.onclick = () => { const on = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', on); row.classList.toggle('off', !on); yes.disabled = !boxes.some(b => b.getAttribute('aria-checked') === 'true'); }; row.append(b, cell('at', `${short(x.start)}${rtl() ? '،' : ','} ${range(x)}`), cell('t', x.title)); ul.append(row); return b; }); dl.replaceWith(ul); box.append(h, hint, ul); } else
+  box.append(h, dl); if (a.body) { const b = document.createElement('p'); b.className = 'body'; b.textContent = a.body; b.dir = sideOf(a.body); box.append(b); }
+  const yes = document.createElement('button'), no = document.createElement('button'); yes.type = no.type = 'button'; yes.className = 'yes'; yes.textContent = W.yes; no.textContent = W.no; row.className = 'choose'; row.append(yes, no); res.className = 'res'; res.setAttribute('role', 'status'); box.append(row, res); li.append(box); down();
+  const end = (t, good) => { row.remove(); res.textContent = t; box.classList.add('shut'); if (good) box.classList.add('good'); if (waiting === drop) waiting = null; down(); }, drop = () => end(W.old); waiting = drop;
+  const what = a.kind === 'plan' ? `a plan with ${a.items.length} events` : a.kind + ' "' + (a.subject || a.title || '') + '"' + (a.to ? ' to ' + a.to : '');
+  const go = async ok => {
+    if (waiting === drop) waiting = null; const skip = boxes ? boxes.flatMap((b, i) => b.getAttribute('aria-checked') === 'true' ? [] : [i]) : undefined; let j = null; boxes?.forEach(b => b.disabled = true); yes.disabled = no.disabled = true; res.textContent = W.wait; const c = new AbortController(), clock = setTimeout(() => c.abort(), 45000); let s = null;
+    try { const r = await fetch(LARA_APPROVE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: a.id, approve: ok, skip }), signal: c.signal }); if (r.ok) j = await r.json(); s = r.ok ? j?.status : r.status === 404 ? 'offline' : 'unsure'; } catch { s = 'unsure'; } clearTimeout(clock);
+    if (s === 'offline') { boxes?.forEach(b => b.disabled = false); yes.disabled = no.disabled = false; res.textContent = W.offline; return; }
+    if (s === 'done') { decided.push('approved and done: ' + what); end({ email: W.sent, reply: W.sent, move: W.moved }[a.kind] || W.booked, true); beat = 1; blip(660, .4, .12, 1320); booked(a, skip); }
+    else if (s === 'partly') { decided.push(`approved, ${j.made} of ${j.of} booked: ` + what); end(W.partly(j.made, j.of)); homeOld = true; }
+    else if (s === 'unsure' && !ok) end(W.cancelled); else { decided.push((s === 'cancelled' ? 'cancelled, nothing happened: ' : s === 'unsure' ? 'approved, result unknown: ' : 'not done: ') + what); end(W[s] || W.failed); }
+  };
+  yes.onclick = () => go(true); no.onclick = () => go(false);
+}
+async function speak(text, btn) { if (!tts) return false; setState('speaking'); if (btn) btn.textContent = T.stop; let ok = true; try { await tts.speak(text.slice(0, 1900), { voice: 'airy' }); } catch { ok = false; } if (btn) btn.textContent = T.listen; if (state === 'speaking') setState('idle'); return ok; }
+async function submit(text, byVoice, photo) {
+  text = text.trim(); if (!text && !photo) return; const cmd = !photo && !byVoice?.again && shortcut(text); if (cmd) { say.value = ''; typed(true); return cmd(text); } const note = text; if (!text) text = T.my.photoSay; const wasVoice = !!byVoice; turn?.abort(); tts?.stop?.(); replay.n++; quiet(); stopEars(); unlock();
+  const box = say.getBoundingClientRect(); flyText(text, box.left + 8, box.top + 25, 17); blip(240, .5, .2, 960);
+  openChat(); say.value = ''; typed(true); closeMenu(); const mine = line('me', text); if (photo) { const im = new Image(); im.alt = ''; im.onload = down; im.src = photo.url; mine.prepend(im); } said.push({ role: 'user', content: photo ? '[photo] ' + text : text }); setState('thinking'); tell('');
+  const my = turn = new AbortController(), rest = LARA_WEBHOOK ? fillWait(my, tongue(text), wasVoice) : null; let l = tongue(text), ask = null, li = null, full = null, id = null, clip = null, buf = null, extra = null;
+  try {
+    const r = photo ? await readPhoto(photo, note, my.signal) : await think(text, t => { if (turn !== my || !t || t === 'Thinking...') return; if (!li) { li = line('her'); setState('speaking'); mode = 'type'; } pour(li.firstChild, t); }, my.signal);
+    if (turn !== my) return; full = r.text; ask = r.action; extra = r;
+    if (full === null) { full = T.offline; said.pop(); }
+    else { if (r.audio) clip = unpack(r.audio); else if (LARA_WEBHOOK) { id = Object.hasOwn(LINES, r.clip) ? r.clip : 'found_1'; l = voiceOf(text, full, id); clip = await tape(id, l); } said.push({ role: 'assistant', content: full }); }
+  } catch (e) { if (turn !== my) return; said.pop(); full = { rate_limited: T.busyNow, not_granted: T.offline, late: T.late, unreachable: T.noBrain }[e?.code] || T.failed; li?.remove(); li = null; if (LARA_WEBHOOK) { id = 'error'; clip = await tape(id, lang); } }
+  if (clip) buf = await prepare(clip); await rest?.(); if (turn !== my) return;   // the sound is ready before the words appear, so they start together
+  tell(!LARA_WEBHOOK ? T.preview : buf ? '' : T.noVoice); const lead = id ? lineOf(id, id === 'error' ? lang : l) : ''; if (lead && !full.startsWith(lead)) full = lead + '\n' + full;
+  turn = null; quiet(); if (LARA_WEBHOOK) mode = 'type'; const heard = buf && play(buf); if (!li) { li = line('her'); if (!heard) setState('speaking'); } li.firstChild._all = true; li.firstChild._lead = lead.length; pour(li.firstChild, full); if (extra) follow(li, extra); const btn = acts(li, full, buf && clip); if (ask) approval(li, ask); announce(full);
+  if (heard) { btn.textContent = T.stop; btn._on = ++replay.n; const mine = btn._on, done = await heard; btn.textContent = T.listen; if (btn._on === mine) btn._on = 0; if (!done || state !== 'speaking' || playing) return; setState('idle'); if (wasVoice && goal.chat && id !== 'bye' && !ask) startVoice(true); return; }
+  if (wasVoice && await speak(full)) { if (state === 'idle' && goal.chat) startVoice(true); return; }
+  setTimeout(() => { if (state === 'speaking' && !turn && !playing && !tts?.busy) setState('idle'); }, 900);
+}
+/* ============================================== her briefing, his applications
+   These come from what the page already has (or one run for the applications), so they need no answer from the agent. */
+async function sayClip(id) { const buf = await prepare(await tape(id, lang)); if (buf && state === 'idle' && !turn) { await play(buf); if (state === 'speaking' && !playing) setState('idle'); } }
+async function herLine(id, text, fill, my) {
+  const clip = await tape(id, lang), buf = await prepare(clip); if (turn !== my) return; turn = null; quiet(); const lead = lineOf(id, lang), full = text ? lead + '\n' + text : lead, heard = buf && play(buf), li = line('her'), p = li.firstChild; mode = 'type'; p._all = true; p._lead = lead.length; pour(p, full); let card = null;
+  if (fill) { card = document.createElement('div'); card.className = 'card'; fill(card); li.append(card); } const btn = acts(li, full + (card ? '\n\n' + card.innerText : ''), buf && clip); announce(full + (card ? '. ' + card.innerText : '')); said.push({ role: 'assistant', content: (full + (card ? '\n' + card.innerText : '')).slice(0, 1500) });
+  $('talk').scrollTop = Math.max(0, li.offsetTop - 70); if (!heard) { setState('idle'); return; } btn.textContent = T.stop; btn._on = ++replay.n; const mine = btn._on, done = await heard; btn.textContent = T.listen; if (btn._on === mine) btn._on = 0; if (done && state === 'speaking' && !playing) setState('idle');
+}
+function begins(text) { turn?.abort(); tts?.stop?.(); replay.n++; quiet(); stopEars(); unlock(); closeMenu(); openChat(); tell(''); line('me', text); said.push({ role: 'user', content: text }); setState('thinking'); return turn = new AbortController(); }
+async function briefing(text) {
+  const my = begins(text || T.my.briefAsk); if (!home) { tell(T.my.building); await (homeWait || loadHome(true)); if (turn !== my) return; tell(''); } if (!home) { said.pop(); turn = null; await herLine('error', T.noBrain, null, null); return; }
+  const h = +clockOf(Date.now()).slice(0, 2); await herLine(h >= 4 && h < 12 ? 'morning' : 'found_2', '', card => {
+    const M = T.my, sec = (t, ...x) => { const e = document.createElement('h3'); e.textContent = t; card.append(e, ...x); }, p = t => { const e = document.createElement('p'); e.textContent = t; e.dir = 'auto'; return e; };
+    if (home.events) { const on = eventsOn(0), next = home.events.find(e => !e.allDay && new Date(e.start) > Date.now() && dayOf(e.start) !== dayKey(0)); sec(M.secToday, on.length ? rows(on.map(eventRow)) : p(M.freeDay + (next ? ` ${M.next}: ${new Date(next.start).toLocaleDateString(loc(), { timeZone: TZ, weekday: 'long' })} ${clockOf(next.start)}, ${next.title || M.untitled}` : ''))); }
+    if (home.prep && new Date(home.prep.start) > Date.now()) sec(M.secPrep, p(`${home.prep.title}, ${remTime({ due: home.prep.start })}`), p(rtl() ? home.prep.ar : home.prep.en));
+    if (home.emails) { const m = mailsOf(0); sec(M.secMail, m.length ? rows(m.slice(0, 5).map(mailRow)) : p(M.quiet)); }
+    const open = home.tasks?.filter(t => !t.off) || []; if (home.tasks) sec(M.secTasks, open.length ? rows(open.slice(0, 6).map(taskRow)) : p(M.noTasks));
+    if (reminders.length) sec(M.secRem, rows(reminders.map(r => { const li = remRow(r); li._rem = r.id; return li; })));
+    if (home.waiting.length) sec(M.secWait, rows(home.waiting.slice(0, 4).map(waitRow)));
+  }, my);
+}
+async function jobs(text) {
+  const my = begins(text || T.my.jobsAsk), rest = fillWait(my, lang, false); let kept = null; try { kept = JSON.parse(store.get('lara-jobs')); } catch {} const list = kept && Date.now() - kept.at < 36e5 ? kept.list : (await askData({ do: 'jobs' }, PATIENCE))?.jobs; await rest(); if (turn !== my) return;
+  if (!Array.isArray(list)) { said.pop(); return herLine('error', T.noBrain, null, my); } if (!kept || kept.list !== list) store.set('lara-jobs', JSON.stringify({ at: Date.now(), list })); if (!list.length) return herLine('nothing', T.my.noJobs, null, my);
+  const S = T.my.st, order = ['offer', 'interview', 'in_review', 'unfinished', 'rejected', 'applied'], n = s => list.filter(j => j.status === s).length, sorted = [...list].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || String(b.date).localeCompare(String(a.date)));
+  const row = j => { const li = item(cell('who', j.company), cell('what', j.role || (j.date ? new Date(j.date).toLocaleDateString(loc(), { timeZone: TZ, day: 'numeric', month: 'short' }) : '')), cell('st' + (['offer', 'interview'].includes(j.status) ? ' good' : j.status === 'in_review' || j.status === 'unfinished' ? ' hot' : ''), S[j.status] || j.status)); return li; };
+  await herLine('found_1', '', card => { const h = document.createElement('h3'), ul = rows(sorted.slice(0, 10).map(row)); h.textContent = `${T.my.jobs} (${list.length})`; ul.classList.add('jobs'); const sum = document.createElement('p'); sum.textContent = order.filter(n).map(s => `${S[s]}: ${n(s)}`).join(rtl() ? '، ' : ', '); card.append(h, sum, ul); if (sorted.length > 10) { const b = button('small', T.my.all(sorted.length), () => { ul.append(...sorted.slice(10).map(row)); b.remove(); }); const d = document.createElement('div'); d.className = 'fine'; d.append(b); card.append(d); } }, my);
+}
+/* Sentences the page can answer by itself, so they cost no run of the agent. Everything else goes to her. */
+const SHORT = [[/^\s*(show|give|read|tell|open)?\s*(me)?\s*(my|the|today[’']?s)?\s*(daily|morning)?\s*briefing\s*(please)?\W*$|^\s*(اعطيني|عطيني|هاتي|شو)?\s*(ال)?(ملخص|موجز)\s*(اليوم|يومي|الصباح|يومك)\W*$/i, t => briefing(t)],
+  [/^\s*(show|open|list|check|track)?\s*(me)?\s*(all)?\s*(of)?\s*(my)?\s*job (applications?|tracker)\s*(please)?\W*$|^\s*(ورجيني|فرجيني|شوفي|شو وضع|هاتي)?\s*(كل)?\s*(طلبات (ال)?(شغل|توظيف)|تقديماتي)\W*$/i, t => jobs(t)]];
+const shortcut = t => LARA_WEBHOOK && SHORT.find(([re]) => re.test(t))?.[1];
+/* What comes with an answer: links to the pages she read, and reminders she set or cancelled. */
+function follow(li, r) {
+  const links = (r.sources || []).filter(u => /^https?:\/\//i.test(u)).slice(0, 3); if (links.length) { const p = document.createElement('p'); p.className = 'src'; p.append(T.my.sources, ...links.flatMap(u => { try { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = new URL(u).hostname.replace(/^www\./, ''); a.title = u; a.dir = 'ltr'; return [a]; } catch { return []; } })); li.append(p); }
+  for (const x of r.reminders || []) { reminders = reminders.filter(y => y.id !== x.id); if (!x.cancelled && !isNaN(new Date(x.due))) reminders.push({ id: x.id, what: x.what, due: x.due }); $$('.nudge').forEach(d => { if (d._id === x.id) d.remove(); }); } if (r.reminders?.length) { saveHome(); showDay(); remind(); } if (/Add Task|Complete Task/.test(r.tools || '')) homeOld = true;
+}
+$('back').onclick = () => { closeChat(); orb.focus({ preventScroll: true }); };
+function clearChat() { hush(); said = []; decided = []; waiting = null; session = newSession(); log.replaceChildren(); if (goal.chat) closeChat(); tell(T.cleared); setTimeout(() => tell(''), 2500); }
+
+/* =================================================================== ears */
+let mic = null, rec = null, previewT = 0;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+/* "Hey LARA": Chrome listens for her name only while he switched it on, the page is open and she is idle. Off by default. */
+const HEY = /(?:^|\W)(?:hey|hi|hay|hello|okay|ok|a)\W+(?:lara|laura|lora|larra|lahra|lera|larah)(?:\W|$)|(?:هاي|هي|هيه|يا|مرحبا|اهلا|أهلا)\s+ل[اأ]?ر[اةهى]/i, hey = { on: false, sr: null, clock: 0, at: 0 };
+function heyStop() { clearTimeout(hey.clock); const s = hey.sr; hey.sr = null; if (s) try { s.abort(); } catch {} }
+function heyTick() { if (state !== 'idle' || !hey.on) { if (hey.sr) heyStop(); return; } if (hey.sr) return; clearTimeout(hey.clock); hey.clock = setTimeout(heyStart, 450); }
+function heyStart() {
+  if (!hey.on || hey.sr || state !== 'idle' || rec || mic) return; const s = hey.sr = new SR(); s.continuous = true; s.interimResults = true; s.maxAlternatives = 3; s.lang = rtl() ? 'ar-JO' : 'en-US'; hey.at = Date.now();
+  s.onresult = e => { if (hey.sr !== s) return; for (let i = e.resultIndex; i < e.results.length; i++) for (const a of e.results[i]) if (HEY.test(a.transcript)) { heyStop(); boom(); startVoice(); return; } };
+  s.onerror = e => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) { setHey(false); tell(T.my.heyNo); } };
+  s.onend = () => { if (hey.sr !== s) return; hey.sr = null; hey.clock = setTimeout(heyStart, Date.now() - hey.at < 1500 ? 5000 : 250); };
+  try { s.start(); } catch { hey.sr = null; }
+}
+function setHey(on) { if (on && !SR) { tell(T.my.heyNo); return; } hey.on = on; store.set('lara-hey', on ? '1' : '0'); $('hey').setAttribute('aria-pressed', on); if (on) unlock(); const t = on ? T.my.heyOn : T.my.heyOff; tell(t); setTimeout(() => { if ($('tell').textContent === t) tell(''); }, on ? 9000 : 2500); heyStop(); heyTick(); }
+$('hey').hidden = !SR; hey.on = !!SR && store.get('lara-hey') === '1'; $('hey').setAttribute('aria-pressed', hey.on); $('hey').onclick = () => setHey(!hey.on);
+async function startVoice(again) {                                         // again: she opened the microphone herself, so silence just ends it
+  if (state === 'opening' || state === 'listening') return stopVoice(); heyStop();
+  if (!goal.chat && pos > .3) goTo(0); hush(); unlock(); setState('opening'); mode = 'voice'; tell(''); let heardOk = false;
+  if (window.claude?.use) await Promise.race([claude.use('permissions').then(p => p?.request?.(['microphone', 'speech'])).catch(() => {}), new Promise(r => setTimeout(r, 20000))]);   // one question instead of two
+  if (state !== 'opening') return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); if (state !== 'opening') { st.getTracks().forEach(t => t.stop()); return; }
+    const c = new (window.AudioContext || window.webkitAudioContext)(); await c.resume(); const an = c.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .7; c.createMediaStreamSource(st).connect(an);
+    mic = { st, c, an, f: new Uint8Array(an.frequencyBinCount), w: new Uint8Array(an.fftSize) }; heardOk = true;
+  } catch { mic = null; }
+  setState('listening'); blip(520, .18, .18, 780);
+  if (!heardOk) { tell(T.noMic); previewT = setTimeout(() => { if (state === 'listening') setState('idle'); }, 5200); return; }
+  if (LARA_EARS && window.MediaRecorder) return record(again);
+  if (!SR) { tell(T.noWords); return; }
+  rec = new SR(); rec.lang = rtl() ? 'ar-JO' : 'en-US'; rec.interimResults = true; rec.continuous = false; let final = '', why = '';
+  rec.onresult = e => { let t = ''; for (const r of e.results) t += r[0].transcript; say.value = t; typed(true); if (e.results[e.results.length - 1].isFinal) final = t; };
+  rec.onerror = e => { why = e.error; if (e.error === 'not-allowed' || e.error === 'audio-capture' || e.error === 'service-not-allowed') { rec = null; stopEars(); setState('idle'); tell(T.noMic); } };
+  rec.onend = () => { if (!rec) return; rec = null; const t = final || say.value; stopEars(); if (state !== 'listening') return; if (t.trim()) return submit(t, true); setState('idle'); if (why === 'network') tell(T.noWords); else if (again !== true) notHeard(); };
+  try { rec.start(); } catch { rec = null; }
+}
+/* She records until he stops talking, then n8n writes his words down. It hears Arabic and English without switching anything. */
+const EARS = { pause: 1400, wait: 8000, most: 60000, tick: 40 };            // in ms: silence that ends a sentence, patience for the first word, longest message
+function record(again) {
+  const m = mic, an = m.c.createAnalyser(), w = new Float32Array(2048), bits = [], t0 = performance.now(); an.fftSize = 2048; m.c.createMediaStreamSource(m.st).connect(an);
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported(t)), tape = m.tape = new MediaRecorder(m.st, { mimeType: type, audioBitsPerSecond: 48000 });
+  let floor = .01, spoke = 0, last = t0; tape.ondataavailable = e => { if (e.data.size) bits.push(e.data); }; tape.start(250);
+  m.spoke = () => spoke >= 200; m.done = send => {                          // send: true when there is something to write down
+    if (m.over) return; m.over = true; clearInterval(m.clock); tape.onstop = () => { if (mic === m) stopEars(); if (send) writeDown(new Blob(bits, { type: type.split(';')[0] }), again); }; try { tape.stop(); } catch {}
+    if (!send && state === 'listening') { stopEars(); setState('idle'); if (again !== true) notHeard(); }
+  };
+  m.clock = setInterval(() => {
+    if (mic !== m || state !== 'listening') { clearInterval(m.clock); return; } an.getFloatTimeDomainData(w); let e = 0; for (const x of w) e += x * x; e = Math.sqrt(e / w.length); const now = performance.now();
+    floor = e < floor ? floor + (e - floor) * .3 : floor + (e - floor) * .004; if (e > clamp(floor * 3, .007, .05)) { spoke += EARS.tick; last = now; } else if (!m.spoke()) spoke = Math.max(0, spoke - EARS.tick * .3);   // a click or a cough is not a word
+    if (m.spoke() ? now - last > EARS.pause || now - t0 > EARS.most : now - t0 > EARS.wait) m.done(m.spoke());
+  }, EARS.tick);
+}
+async function writeDown(blob, again) {
+  if (state !== 'listening') return; const my = turn = new AbortController(), f = new FormData(); f.append('voice', blob, 'voice.' + ({ 'audio/mp4': 'm4a', 'audio/ogg': 'ogg' }[blob.type] || 'webm')); setState('thinking'); tell(''); let words = null; const clock = setTimeout(() => my.abort(), 25000);
+  try { const r = await fetch(LARA_EARS, { method: 'POST', body: f, signal: my.signal }); if (r.ok) words = (await r.json())?.text; } catch {} clearTimeout(clock); if (turn !== my) return; turn = null;
+  if (typeof words !== 'string') { setState('idle'); tell(T.noBrain); const buf = await prepare(await tape('error', lang)); if (buf && state === 'idle' && !turn) { await play(buf); if (state === 'speaking' && !playing) setState('idle'); } return; }
+  if (/[\p{L}\p{N}]/u.test(words)) return submit(words, true); setState('idle'); if (again !== true) notHeard();
+}
+async function notHeard() {                                                 // she heard nothing: she says so and listens one more time
+  const buf = await prepare(await tape('not_heard', lang)); if (state !== 'idle' || turn) return; tell(lineOf('not_heard', lang)); if (!buf) return;
+  const done = await play(buf); if (state !== 'speaking' || playing) return; setState('idle'); if (done) startVoice(true);
+}
+function stopEars() { clearTimeout(previewT); if (mic) clearInterval(mic.clock); if (rec) { const r = rec; rec = null; try { r.abort(); } catch {} } if (mic) { mic.st.getTracks().forEach(t => t.stop()); mic.c.close(); mic = null; } }
+function stopVoice() { if (mic?.done && mic.spoke()) return mic.done(true); if (rec && say.value.trim()) { const t = say.value; submit(t, true); return; } stopEars(); setState('idle'); tell(''); }
+addEventListener('pagehide', () => { stopEars(); heyStop(); });
+$('mic').onclick = $('start').onclick = () => startVoice();
+
+/* ==================================================== touching the logo */
+{ let d = null;
+  orb.addEventListener('pointerdown', e => { d = { x: e.clientX, y: e.clientY, m: 0, ox: e.clientX - body.x, oy: e.clientY - body.y }; });
+  addEventListener('pointermove', e => { if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.m += Math.abs(dx) + Math.abs(dy); if (d.m <= 7) return; if (!grab.on) { grab.on = true; root.classList.add('held'); try { orb.setPointerCapture(e.pointerId); } catch {} blip(300, .16, .16, 520); } grab.x = d.x - d.ox; grab.y = d.y - d.oy; spinV += dx * .006; pitchV += dy * .004; });
+  const drop = () => { if (grab.on) { grab.on = false; root.classList.remove('held'); grab.t = 0; body.vx = clamp(body.vx * 1.15, -3600, 3600); body.vy = clamp(body.vy * 1.15, -3600, 3600); blip(520, .3, .16, 260); } setTimeout(() => d = null); };
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  orb.onclick = () => { if (d && d.m > 7) return; boom(); if (state === 'speaking' || state === 'thinking') hush(); else startVoice(); }; }
+orb.addEventListener('pointerenter', () => goal.hover = 1); orb.addEventListener('pointerleave', () => goal.hover = 0);
+addEventListener('pointermove', e => { if (Math.hypot(e.clientX - mouse.x, e.clientY - mouse.y) > 1.5) mouse.rest = 0; mouse.x = e.clientX; mouse.y = e.clientY; if (!mouse.seen) { mouse.sx = mouse.x; mouse.sy = mouse.y; mouse.seen = true; } mouse.on = 1;
+  if (Math.round(pos) === 2 && !goal.chat && e.pointerType === 'mouse' && !$('ringpane').hidden) { const dx = e.clientX - view.cx, dy = e.clientY - view.cy, r = Math.hypot(dx, dy) / view.r0; if (r > 1.1 && r < 2.7) { const i = Math.floor(((Math.atan2(dx, -dy) / 6.28318 + 1) % 1) * 96); if (i !== pick) { pick = i; showPick(); blip(380 + pick * 5, .05, .05); } } } }, { passive: true });
+document.addEventListener('pointerleave', () => mouse.on = 0); addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') mouse.on = 0; });
+
+/* ================================================================ the bar */
+const ghost = { i: 0, t: 0 }, pulses = [];
+function typed(quiet) {
+  say.style.height = '50px'; say.style.height = Math.min(152, say.scrollHeight) + 'px'; $('send').disabled = !say.value.trim(); $('ghost').hidden = !!say.value; ghost.t = 0; ghost.n = -1; readScroll();
+  const c = say.value, open = c.startsWith('/'); if (open) openMenu(c.slice(1)); else if (menuOpen && !menuPinned) closeMenu();
+  if (!quiet) { kick = Math.min(1.3, kick + .5); pulses.push({ x: caretX(), t: 0 }); blip(520 + (c.charCodeAt(c.length - 1) || 65) % 24 * 22, .05, .08); }
+  wantWord = c && !open ? c.trim().slice(0, 16) : '';
+}
+const ruler = document.createElement('canvas').getContext('2d');
+function caretX() { ruler.font = "300 17px Alexandria,system-ui"; const w = ruler.measureText(say.value.slice(0, say.selectionEnd)).width % Math.max(60, say.clientWidth - 12), r = say.getBoundingClientRect(), b = $('bar').getBoundingClientRect(); return clamp((rtl() ? r.right - w - b.left : r.left + w + 6 - b.left) / b.width); }
+say.addEventListener('input', e => { if (e.data && e.data.length === 1 && e.data !== ' ' && !say.value.startsWith('/') && !calm.matches) { const b = $('bar').getBoundingClientRect(); flyText(e.data, b.left + caretX() * b.width, b.top + 6, 17, true); } typed(); });
+$('bar').onsubmit = e => { e.preventDefault(); if (menuOpen) return choose(); submit(say.value); };
+say.addEventListener('keydown', e => {
+  if (menuOpen) { const n = $$('#menu li').length; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); menuAt = (menuAt + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; markMenu(); return; } if (e.key === 'Enter') { e.preventDefault(); choose(); return; } }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(say.value); } });
+let menuOpen = false, menuPinned = false, menuAt = 0; const KEYS = ['/talk', '/arabic', '/sound', '/inbox', '/day', '/languages', '/approval', '/background', '/calm', '/clear', '/briefing', '/tasks', '/reminders', '/jobs', '/photo', '/hey'], ORDER = [0, 10, 3, 4, 11, 12, 13, 14, 15, 1, 2, 5, 6, 7, 8, 9];
+const DO = [() => startVoice(), () => setLang(rtl() ? 'en' : 'ar'), () => setSound(!soundOn), () => goTo(1), () => goTo(2), () => goTo(3), () => goTo(4), () => { backdrop = (backdrop + 1) % 3; store.set('lara-back', backdrop); boom(1); }, () => setMotion(calm.matches ? 'full' : 'calm'), clearChat, () => briefing(), () => openTab(1), () => openTab(2), () => jobs(), () => $('file').click(), () => setHey(!hey.on)];
+function openMenu(q = '') {
+  const m = $('menu'), hits = ORDER.map(i => [KEYS[i], i]).map(([k, i]) => i === 8 && calm.matches ? ['/motion', T.motionOn, i] : [k, T.menu[i], i]).filter(([k, t]) => !q || k.includes(q.toLowerCase()) || t.toLowerCase().includes(q.toLowerCase())); if (!hits.length) return closeMenu();
+  m.replaceChildren(...hits.map(([k, t, i], n) => { const li = document.createElement('li'); li.id = 'cmd' + i; li.setAttribute('role', 'option'); li.dataset.i = i; li.append(t); const s = document.createElement('span'); s.textContent = i === 1 && rtl() ? '/english' : k; li.append(s); li.onpointermove = () => { if (menuAt !== n) { menuAt = n; markMenu(); } }; li.onmousedown = e => { e.preventDefault(); menuAt = n; choose(); }; return li; }));
+  menuAt = 0; menuOpen = true; m.hidden = false; $('slash').setAttribute('aria-expanded', 'true'); markMenu();
+}
+function markMenu() { $$('#menu li').forEach((l, i) => { l.setAttribute('aria-selected', i === menuAt); if (i === menuAt) { say.setAttribute('aria-activedescendant', l.id); l.scrollIntoView({ block: 'nearest' }); } }); }
+function closeMenu() { menuOpen = menuPinned = false; $('menu').hidden = true; $('slash').setAttribute('aria-expanded', 'false'); say.removeAttribute('aria-activedescendant'); }
+function choose() { const li = $$('#menu li')[menuAt]; closeMenu(); say.value = ''; typed(true); if (li) DO[+li.dataset.i](); }
+$('slash').onclick = () => { if (menuOpen) closeMenu(); else { openMenu(); menuPinned = true; } say.focus(); };
+document.addEventListener('pointerdown', e => { if (menuOpen && !$('bar').contains(e.target)) closeMenu(); });
+addEventListener('keydown', e => {
+  const typing = e.target.matches?.('textarea,input'); if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); say.focus(); openMenu(); menuPinned = true; }
+  if (e.key === 'Escape') { if (menuOpen) { closeMenu(); if (say.value.startsWith('/')) { say.value = ''; typed(true); } } else if (state !== 'idle') { hush(); tell(''); } else if (goal.chat) $('back').click(); } });
+function runGhost(dt) {                                                     // example requests decode themselves in the empty bar
+  if (say.value) return; const g = ghost, text = T.ghosts[g.i % T.ghosts.length]; g.t += dt; const el = $('ghost');
+  if (calm.matches) { el.textContent = T.ghosts[0]; return; }
+  const n = Math.floor(g.t * 30), hold = text.length / 30 + 3; if (g.t > hold + .35) { g.i++; g.t = 0; return; }
+  put(el, 'opacity', g.t > hold ? (1 - (g.t - hold) / .35).toFixed(2) : '1'); if (n === g.n) return; g.n = n; if (n > text.length + 8 && el.textContent === text) return;
+  if (rtl()) { el.textContent = text.slice(0, n); return; }
+  const G = '/\\|<>-_=+*01', cut = Math.min(text.length, n); el.textContent = text.slice(0, Math.max(0, cut - 5)) + [...text.slice(Math.max(0, cut - 5), cut)].map(c => c === ' ' || n > text.length + 5 ? c : G[Math.random() * G.length | 0]).join('');
+}
+
+/* The bar's edge is the logo's ribbon: five threads that carry your typing and your voice. */
+const strand = $('strand'), sg = strand.getContext('2d');
+function drawBar(t, dt) {
+  const b = $('bar'), W = geo.bar.width, H = geo.bar.height, d = Math.min(devicePixelRatio || 1, 1.5), cw = Math.round((W + 60) * d), chh = Math.round((H + 60) * d); if (strand.width !== cw || strand.height !== chh) { strand.width = cw; strand.height = chh; }
+  sg.setTransform(d, 0, 0, d, 30 * d, 30 * d); sg.clearRect(-30, -30, W + 60, H + 60); sg.globalCompositeOperation = 'lighter'; const on = document.activeElement === say || state !== 'idle';
+  if (bar.W !== W || bar.H !== H) {                                           // the outline is worked out once per size
+    const r = Math.min(33, H / 2), sx = W - 2 * r, sy = H - 2 * r, arc = Math.PI * r / 2, L = 2 * sx + 2 * sy + 4 * arc; bar.W = W; bar.H = H; bar.L = L;
+    bar.at = s => { s = ((s % L) + L) % L; if (s < sx) return [r + s, 0, 0, -1]; s -= sx; if (s < arc) { const a = s / r; return [W - r + Math.sin(a) * r, r - Math.cos(a) * r, Math.sin(a), -Math.cos(a)]; } s -= arc; if (s < sy) return [W, r + s, 1, 0]; s -= sy; if (s < arc) { const a = s / r; return [W - r + Math.cos(a) * r, H - r + Math.sin(a) * r, Math.cos(a), Math.sin(a)]; } s -= arc; if (s < sx) return [W - r - s, H, 0, 1]; s -= sx; if (s < arc) { const a = s / r; return [r - Math.sin(a) * r, H - r + Math.cos(a) * r, -Math.sin(a), Math.cos(a)]; } s -= arc; if (s < sy) return [0, H - r - s, -1, 0]; s -= sy; const a = s / r; return [r - Math.cos(a) * r, r - Math.sin(a) * r, -Math.cos(a), -Math.sin(a)]; };
+    bar.n = Math.round(clamp(L / 9, 80, 190)); bar.pts = Array.from({ length: bar.n + 1 }, (_, i) => bar.at(i / bar.n * L)); bar.g = sg.createLinearGradient(0, 0, W, H); RAMP.forEach((c, i) => bar.g.addColorStop(i / 4, `rgb(${c})`)); }
+  const { L, at, n, pts } = bar, hear = live.hear * level * SOFT; sg.strokeStyle = bar.g;
+  bar.on = near(bar.on, on ? 1 : 0, 6, dt); for (const p of pulses) p.t += dt; while (pulses.length && pulses[0].t > 1.1) pulses.shift();
+  for (let k = 0; k < 5; k++) { sg.beginPath();
+    for (let i = 0; i <= n; i++) { const [x, y, nx, ny] = pts[i], f = i / n * Math.PI * 2; let o = (k - 2) * (.5 + bar.on * .7) * Math.sin(f * 2 + t * (.5 + k * .06)) * 1.5 + Math.sin(f * (5 + k) - t * (1.1 + k * .23) + k) * (.35 + bar.on * .8);
+      if (hear > .01) o += hear * spec[Math.floor(Math.abs(x / W - .5) * 2 * 50) % BANDS] / 255 * 17 * Math.sin(f * 14 + t * 5 + k * .7);
+      for (const p of pulses) { const q = Math.abs(x / W - p.x) * W - p.t * 420; o += Math.exp(-q * q / 900) * (1 - p.t / 1.1) * 7 * Math.sin(q * .16 + k * .8); }
+      sg[i ? 'lineTo' : 'moveTo'](x + nx * o, y + ny * o); }
+    if (barIn < 1) sg.setLineDash([L * ease(barIn), L * 1.2]); sg.closePath(); if (k % 2 === 0) { sg.globalAlpha = .16 + bar.on * .11; sg.lineWidth = 5; sg.stroke(); } sg.globalAlpha = .34 + bar.on * .30; sg.lineWidth = 1; sg.stroke(); }
+  /* sparks of light race around the edge */
+  sg.setLineDash([]); if (!calm.matches && barIn >= 1) for (let c = 0; c < 3; c++) { const h0 = (t * (150 + c * 46 + voiceGlow() * 420) * (c === 1 ? -1 : 1) + c * L / 3), dir = c === 1 ? 1 : -1; for (let j = 0; j < 14; j++) { const [x, y] = at(h0 + dir * j * 7), [x2, y2] = at(h0 + dir * (j + 1) * 7); sg.beginPath(); sg.moveTo(x, y); sg.lineTo(x2, y2); sg.globalAlpha = (1 - j / 14) ** 1.6; sg.lineWidth = 3.2 * (1 - j / 14) + .6; sg.stroke(); } }
+  sg.globalAlpha = 1; barIn = calm.matches ? 1 : clamp((born - 2.3) / 1.1);
+  const r2 = geo.bar, nx = clamp((mouse.sx - (r2.left + r2.width / 2)) / view.w * 2, -1, 1) * mouse.on, ny = clamp((mouse.sy - r2.top) / view.h, -1, 1) * mouse.on; bar.rx = near(bar.rx, calm.matches ? 0 : -ny * 7, 6, dt); bar.ry = near(bar.ry, calm.matches ? 0 : nx * 5, 6, dt); const tf = calm.matches ? '' : `perspective(900px) rotateX(${bar.rx.toFixed(2)}deg) rotateY(${bar.ry.toFixed(2)}deg) scale(${(1 + bar.on * .012 + beat * .012).toFixed(4)})`; if (tf !== bar.tf) b.style.transform = bar.tf = tf;
+}
+const bar = { on: 0, rx: 0, ry: 0 }, voiceGlow = () => Math.max(live.hear * SOFT, live.speak, live.think * .6) * Math.max(level, live.think * .5);
+
+/* ==================================== letters that fly into the orb */
+const fly = $('fly'), fg = fly.getContext('2d'); let flying = [];
+function flyText(text, x, y, fs, soft) {
+  if (calm.matches) { pulse = 1; return; } text = text.slice(0, 90); fg.font = `300 ${fs}px Alexandria,system-ui`; const ar = /[\u0600-\u06FF]/.test(text), parts = ar ? text.split(/(?<=\s)/) : [...text], W = Math.max(200, say.clientWidth - 12); let w = 0, row = 0;
+  parts.forEach((c, i) => { const k = fg.measureText(c).width; if (w + k > W) { w = 0; row++; } if (c.trim()) flying.push({ c: c.trim(), x: soft ? x : ar ? x + W - w - k / 2 : x + w + k / 2, y: y + row * 26, t: -(soft ? 0 : i * .014), d: Math.random() < .5 ? 1 : -1, fs, soft }); w += k; });
+}
+const sparks = [], dirt = { x0: 1e5, y0: 1e5, x1: -1, y1: -1 }, mark = (x, y, r) => { dirt.x0 = Math.min(dirt.x0, x - r); dirt.y0 = Math.min(dirt.y0, y - r); dirt.x1 = Math.max(dirt.x1, x + r); dirt.y1 = Math.max(dirt.y1, y + r); }; let sparkAt = 0;
+function drawFly(dt) {
+  /* the cursor drags a comet of threads and sheds sparks that fall into the orb */
+  const sp = Math.hypot(mouse.vx, mouse.vy), lit = !calm.matches && mouse.on && !touch.matches; sparkAt += lit ? sp * dt : 0; while (sparkAt > 26) { sparkAt -= 26; if (sparks.length < 150) sparks.push({ x: mouse.sx + (Math.random() - .5) * 10, y: mouse.sy + (Math.random() - .5) * 10, vx: -mouse.vx * .12 + (Math.random() - .5) * 120, vy: -mouse.vy * .12 + (Math.random() - .5) * 120, t: 0, r: .7 + Math.random() * 1.7 }); }
+  const busy = flying.length || sparks.length || (lit && sp > 12); put(fly, 'visibility', busy ? 'visible' : 'hidden'); if (!busy && dirt.x1 < 0) return;
+  const d = Math.min(devicePixelRatio || 1, 1.5), fw = Math.round(view.w * d), fh = Math.round(view.h * d); if (fly.width !== fw || fly.height !== fh) { fly.width = fw; fly.height = fh; } fg.setTransform(d, 0, 0, d, 0, 0); if (dirt.x1 >= 0) fg.clearRect(dirt.x0 - 2, dirt.y0 - 2, dirt.x1 - dirt.x0 + 4, dirt.y1 - dirt.y0 + 4); dirt.x0 = dirt.y0 = 1e5; dirt.x1 = dirt.y1 = -1; if (!busy) return; fg.textAlign = 'center'; fg.textBaseline = 'middle';
+  if (lit && sp > 12 && trail[5][0] > -900) { fg.globalCompositeOperation = 'lighter'; const a = clamp(sp / 700); mark(mouse.sx, mouse.sy, 24); trail.forEach(q => mark(q[0], q[1], 24)); for (let k = -2; k <= 2; k++) { for (let i = 0; i < 5; i++) { const p = i ? trail[i] : [mouse.sx, mouse.sy], q = trail[i + 1], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1, o1 = k * i * 1.5, o2 = k * (i + 1) * 1.5, c = tone(.5 + (p[0] - view.w / 2) / view.w); fg.strokeStyle = `rgba(${c},${a * (1 - i / 5) * .55})`; fg.lineWidth = 1.5 - i * .2; fg.beginPath(); fg.moveTo(p[0] - dy / l * o1, p[1] + dx / l * o1); fg.lineTo(q[0] - dy / l * o2, q[1] + dx / l * o2); fg.stroke(); } } fg.globalCompositeOperation = 'source-over'; }
+  for (const f of sparks) { f.t += dt; const dx = view.cx - f.x, dy = view.cy - f.y, l = Math.hypot(dx, dy) || 1, g = 900 * clamp(f.t * 1.4); f.vx += dx / l * g * dt; f.vy += dy / l * g * dt; f.vx *= 1 - dt * 1.1; f.vy *= 1 - dt * 1.1; f.x += f.vx * dt; f.y += f.vy * dt; if (l < view.r0 * .8 || f.t > 2.6) { f.end = true; if (l < view.r0) pulse = Math.min(.5, pulse + .03); } mark(f.x, f.y, 4); fg.globalAlpha = clamp(f.t * 8) * clamp((2.6 - f.t) * 1.5); fg.fillStyle = `rgb(${tone(.5 + (f.x - view.w / 2 + f.y - view.h / 2) / view.w)})`; fg.beginPath(); fg.arc(f.x, f.y, f.r, 0, 7); fg.fill(); }
+  for (let i = sparks.length - 1; i >= 0; i--) if (sparks[i].end) sparks.splice(i, 1); fg.globalAlpha = 1;
+  for (const f of flying) { f.t += dt; const k = clamp(f.t / (f.soft ? 1.1 : 1.25)); if (k >= 1) { f.end = true; pulse = Math.min(1, pulse + (f.soft ? .25 : .12)); continue; } if (f.t < 0) { mark(f.x, f.y, f.fs * 3 + f.c.length * f.fs); fg.globalAlpha = 1; fg.fillStyle = '#F4F1FF'; fg.font = `300 ${f.fs}px Alexandria,system-ui`; fg.fillText(f.c, f.x, f.y); continue; }
+    const e = k * k * (2.2 - 1.2 * k), dx = f.x - view.cx, dy = f.y - view.cy, r = mix(Math.hypot(dx, dy), view.r0 * .5, e), a = Math.atan2(dy, dx) + f.d * e * (f.soft ? .9 : 1.35), c = tone(.5 + (Math.cos(a) + Math.sin(a)) * r / view.s * .8);
+    mark(view.cx + Math.cos(a) * r, view.cy + Math.sin(a) * r, f.fs * 3 + f.c.length * f.fs); fg.save(); fg.globalAlpha = (f.soft ? .75 : 1) * clamp((1 - k) * 4); fg.fillStyle = `rgb(${c})`; fg.translate(view.cx + Math.cos(a) * r, view.cy + Math.sin(a) * r); fg.rotate(e * 2.2 * f.d); fg.scale(1 - e * .5, 1 - e * .5); fg.font = `300 ${f.fs}px Alexandria,system-ui`; fg.fillText(f.c, 0, 0); fg.restore(); }
+  flying = flying.filter(f => !f.end);
+}
+
+/* ============================ the name, drawn in seven threads */
+const nameC = $('name'), ng = nameC.getContext('2d'), THREADS = 7;
+const GLYPH = (() => {                                                      // the logo's own letters, 100 units tall
+  const arc = []; for (let i = 0; i <= 14; i++) { const a = -Math.PI / 2 + Math.PI * i / 14; arc.push([48 + Math.cos(a) * 27, 27 + Math.sin(a) * 27]); }
+  return [[[[0, 0], [0, 100], [58, 100]]], [[[0, 100], [42, 11], [84, 100]]], [[[0, 0], ...arc, [4, 54], [4, 100]], [[33, 54], [72, 100]]], [[[0, 100], [42, 11], [84, 100]]]];
+})(), WIDTH = [58, 84, 74, 84];
+const letters = GLYPH.map((paths, li) => paths.map(p => {                    // resample every stroke, keep its corners sharp
+  const pts = []; for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 4)); for (let j = i ? 1 : 0; j <= n; j++) pts.push([mix(a[0], b[0], j / n), mix(a[1], b[1], j / n)]); }
+  const N = pts.length, nr = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], u = norm2(q[0] - a[0], q[1] - a[1], b[0] - q[0], b[1] - q[1]), v = norm2(b[0] - q[0], b[1] - q[1], q[0] - a[0], q[1] - a[1]), mx = -(u[1] + v[1]), my = u[0] + v[0], k = 2 / Math.max(.32, mx * mx + my * my); return [mx * k, my * k]; });
+  return { pts, nr };
+}));
+function norm2(x, y, fx, fy) { let l = Math.hypot(x, y); if (l < 1e-6) { x = fx; y = fy; l = Math.hypot(x, y) || 1; } return [x / l, y / l]; }
+let nameIn = 0;
+/* The name draws itself once and then never moves. Only the logo moves. */
+function drawName(vis) {
+  const d = Math.min(devicePixelRatio || 1, 2), { w, h, tall } = view, home = stage(pos < 2.5 ? 0 : 5), cx = home[0] * w, cy = home[1] * h, s = home[2]; let H, X, Y;
+  if (nameC.width !== Math.round(w * d) || nameC.height !== Math.round(h * d)) { nameC.width = Math.round(w * d); nameC.height = Math.round(h * d); nameC._key = ''; }
+  if (tall) { H = Math.min(h * .125, (w - 72) / 3.72); const tot = 372 * H / 100; X = [0, 82, 190, 288].map(x => cx - tot / 2 + x * H / 100); Y = cy + s * .44; }
+  else { const inner = s * .315; H = Math.min(h * .33, (w / 2 - inner - 44) / 1.68); const u = H / 100; X = [cx - inner - 168 * u, cx - inner - 84 * u, cx + inner, cx + inner + 90 * u]; Y = cy - H / 2; }
+  nameC._y = Y + H; put(nameC, 'opacity', vis.toFixed(3)); put(nameC, 'visibility', vis < .01 ? 'hidden' : 'visible'); if (vis < .01) return; const key = [w, h, X[0], Y, H, Math.min(nameIn, 3).toFixed(3)].join(); if (nameC._key === key) return; nameC._key = key; vis = 1;
+  ng.setTransform(d, 0, 0, d, 0, 0); ng.globalCompositeOperation = 'source-over'; ng.clearRect(0, 0, w, h); ng.globalCompositeOperation = 'lighter'; ng.lineJoin = 'miter'; ng.miterLimit = 12;
+  const u = H / 100, gap = clamp(H * .021, 1.7, 5.4), g = tall ? ng.createLinearGradient(X[0], Y, X[3] + 84 * u, Y + H) : ng.createLinearGradient(cx - s * .62, cy - s * .5, cx + s * .62, cy + s * .5); RAMP.forEach((c, i) => g.addColorStop(i / 4, `rgb(${c})`)); ng.strokeStyle = g;
+  letters.forEach((paths, li) => paths.forEach(q => { const N = q.pts.length; for (let k = 0; k < THREADS; k++) { const o = k - (THREADS - 1) / 2, show = ease((nameIn - .16 * li - .035 * k) / .9), n = Math.max(2, Math.ceil(N * show)); if (show <= 0) continue; ng.beginPath(); for (let i = 0; i < n; i++) ng[i ? 'lineTo' : 'moveTo'](X[li] + q.pts[i][0] * u + q.nr[i][0] * o * gap, Y + q.pts[i][1] * u + q.nr[i][1] * o * gap); ng.globalAlpha = vis * (.95 - Math.abs(o) * .17); ng.lineWidth = clamp(H * .0062, 1, 1.7); ng.stroke(); } }));
+  const dr = H * .052 * ease((nameIn - 1.4) / .4); if (dr > 0) { ng.globalCompositeOperation = 'source-over'; ng.globalAlpha = vis; ng.fillStyle = '#FF4DF0'; ng.beginPath(); ng.arc(X[3] + 42 * u, Y + 88 * u, dr, 0, 7); ng.fill(); } ng.globalAlpha = 1;
+}
+
+/* ===================================== headings that lean to the cursor */
+function drawHeads(t, dt) {
+  for (const { h, gs, r, c } of geo.heads) {
+    const auto = touch.matches || !mouse.on, mx = auto ? r.left + r.width * (.5 + .62 * Math.sin(t * .8)) : mouse.sx, my = auto ? r.top + r.height * .5 : mouse.sy, sp = Math.max(90, r.height * .75);
+    h._t = (h._t || 0) + (r.top < view.h * .93 && r.bottom > view.h * .04 ? Math.max(dt, 1 / 60) * 1.25 : -1); if (h._t < 0) h._t = 0;
+    gs.forEach((g, i) => { const e = clamp((h._t - i * (rtl() ? .10 : .028)) / .75), o = 1 - (1 - e) ** 4, side = i % 2 ? 1 : -1, tf = e < 1 ? `translate(${((1 - o) * side * 60).toFixed(1)}px,${((1 - o) * 90).toFixed(1)}px) rotate(${((1 - o) * side * 38).toFixed(1)}deg) scale(${(.4 + .6 * o).toFixed(3)})` : `translateY(${(Math.sin(t * 1.9 - i * .38) * r.height * .012).toFixed(1)}px)`, op = clamp(e * 2.2).toFixed(2);
+      if (g._f !== tf) g.style.transform = g._f = tf; if (g._o !== op) g.style.opacity = g._o = op; const dx = c[i][0] - mx, dy = (c[i][1] - my) * (auto ? .3 : 1), k = Math.exp(-(dx * dx + dy * dy) / (sp * sp)) * (auto ? .75 : 1); g._k = near(g._k || 0, k, 10, dt);
+      const q = Math.round(g._k * 14) / 14, v = rtl() ? `'wght' ${Math.round(260 + 540 * q)}` : `'wght' ${Math.round(300 + 560 * q)},'wdth' ${Math.round(84 + 44 * q)}`; if (g._v !== v) g.style.fontVariationSettings = g._v = v; }); }   // 15 steps, so the browser can reuse the letters it already drew
+}
+
+/* ================================================================ sensing */
+function fakeVoice(t) { const word = clamp(Math.sin(t * 2.3) * 1.6 + Math.sin(t * .9 + 1) * .8 + .5), v = word * (.45 + .55 * Math.abs(Math.sin(t * 9.1 + Math.sin(t * 3.7) * 2))); for (let i = 0; i < BANDS; i++) { const x = i / BANDS, a = .16 + .07 * Math.sin(t * 3.1), b = .42 + .12 * Math.sin(t * 2.3 + 2), p = Math.exp(-(((x - a) / .09) ** 2)) + .75 * Math.exp(-(((x - b) / .1) ** 2)); spec[i] = mix(spec[i], clamp(p * v) * 255, .4); } return v; }
+/* While the visitor talks the logo listens gently: slow swells, no beats, no shock waves. 1 would be as lively as when she speaks. */
+const SOFT = .4, swell = new Float32Array(BANDS);
+function soften(dt) { const k = 1 - Math.exp(-dt * 5); for (let i = 0; i < BANDS; i++) { let a = 0, w = 0; for (let j = -4; j <= 4; j++) { const q = 5 - Math.abs(j); a += spec[clamp(i + j, 0, BANDS - 1)] * q; w += q; } swell[i] += (a / w - swell[i]) * k; } spec.set(swell); }
+function measureVoice(m, dt) { m.an.getByteFrequencyData(m.f); m.an.getByteTimeDomainData(m.w); let s = 0; for (const b of m.w) s += ((b - 128) / 128) ** 2; const raw = Math.sqrt(s / m.w.length); m.quiet = Math.min(m.quiet ?? raw, raw) + (raw - Math.min(m.quiet ?? raw, raw)) * dt * .2; m.loud = Math.max(raw, (m.loud ?? .03) * Math.exp(-dt * .22), .012); const now = clamp((raw - m.quiet * 1.6) / (m.loud * .72)); const hz = m.c.sampleRate / m.an.fftSize; let top = 0; for (let i = 0; i < BANDS; i++) { const v = m.f[Math.min(m.f.length - 1, Math.round(90 * 60 ** (i / BANDS) / hz))]; top = Math.max(top, v); spec[i] = clamp((v - 48) / Math.max(40, (m.top ?? 150) - 48)) * 255 * clamp(.25 + now); } m.top = Math.max(top, (m.top ?? 150) * Math.exp(-dt * .15)); return now; }                                    // a microphone or her own voice: loudness 0 to 1, and spec
+function sense(t, dt) {
+  let now = 0; kick *= Math.exp(-dt * 4.5);
+  if (state === 'listening' && mic) now = measureVoice(mic, dt);
+  else if (state === 'speaking' && playing) now = measureVoice(vox, dt);
+  else if (state === 'listening' || (state === 'speaking' && mode === 'voice')) now = fakeVoice(t);
+  else if (state === 'speaking') { now = fakeVoice(t) * clamp(kick * 1.6) ; }
+  else if (kick > .02) { now = kick * .5; for (let i = 0; i < BANDS; i++) spec[i] = mix(spec[i], kick * 190 * Math.max(0, Math.sin(i * .5 + t * 9)) * Math.exp(-i / 26), .5); }
+  else for (let i = 0; i < BANDS; i++) spec[i] *= .9;
+  if (state === 'listening') { soften(dt); level = near(level, now, now > level ? 4.5 : 2, dt); } else { swell.set(spec); level = mix(level, now, now > level ? .55 : .16); } slowLevel = mix(slowLevel, now, .06); beat *= Math.exp(-dt * 6.5);
+  if (state === 'speaking' && now > slowLevel + .20 && t - lastBeat > .17) { lastBeat = t; beat = Math.min(1, .55 + now * .5); if (now > .72 && (shock < 0 || shock > .7)) boom(.45); }
+  mouse.rest += dt;
+  const px = mouse.sx, py = mouse.sy; mouse.sx = near(mouse.sx, mouse.x, 16, dt); mouse.sy = near(mouse.sy, mouse.y, 16, dt); if (dt > 0) { mouse.vx = clamp((mouse.sx - px) / dt, -2600, 2600); mouse.vy = clamp((mouse.sy - py) / dt, -2600, 2600); }
+  const sp = clamp(Math.hypot(mouse.vx, mouse.vy) / 900) * mouse.on; let lx = mouse.sx, ly = mouse.sy; trail.forEach((q, i) => { if (q[0] < -900 && mouse.seen) { q[0] = lx; q[1] = ly; } q[0] = near(q[0], lx, 22 - i * 2.4, dt); q[1] = near(q[1], ly, 22 - i * 2.4, dt); q[2] = near(q[2], i ? sp * (1 - i / 7) : Math.max(sp, .45 * mouse.on), 7, dt); lx = q[0]; ly = q[1]; });
+}
+
+/* =================================================== the picture, on the GPU
+   One scene for the whole page. The orb and the ribbon are the logo; a cloud of
+   particles takes the shape of whatever LARA is doing. */
+const HEAD = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D uPerm, uSpec, uDay, uText;
+uniform vec2 uRes, uC, uPC;
+uniform vec3 uTrail[6], uPullDir;
+uniform float uS, uT, uHear, uSpeak, uThink, uLevel, uOpen, uTw, uTilt, uRoll, uYaw, uGrow, uReveal, uGather, uSpin, uPitch, uPull, uTurn, uSide, uW, uDpr, uPS, uKnot, uBurst, uBeat, uVoice;
+uniform vec2 uRO, uSq;
+const float PI = 3.14159265, TAU = 6.2831853, R0 = .1925;
+int P(int r, int i){ return int(texelFetch(uPerm, ivec2(i & 255, r), 0).r * 255. + .5); }
+float G(int h, vec3 p){ h &= 15; float u = h < 8 ? p.x : p.y, v = h < 4 ? p.y : (h == 12 || h == 14) ? p.x : p.z; return ((h & 1) == 1 ? -u : u) + ((h & 2) == 2 ? -v : v); }
+float n3(int r, vec3 p){ ivec3 I = ivec3(floor(p)); p -= floor(p); vec3 f = p*p*p*(p*(p*6. - 15.) + 10.);
+  int A = P(r, I.x) + I.y, B = P(r, I.x + 1) + I.y, AA = P(r, A) + I.z, AB = P(r, A + 1) + I.z, BA = P(r, B) + I.z, BB = P(r, B + 1) + I.z;
+  return mix(mix(mix(G(P(r,AA),p), G(P(r,BA),p-vec3(1,0,0)), f.x), mix(G(P(r,AB),p-vec3(0,1,0)), G(P(r,BB),p-vec3(1,1,0)), f.x), f.y),
+             mix(mix(G(P(r,AA+1),p-vec3(0,0,1)), G(P(r,BA+1),p-vec3(1,0,1)), f.x), mix(G(P(r,AB+1),p-vec3(0,1,1)), G(P(r,BB+1),p-vec3(1)), f.x), f.y), f.z); }
+vec3 rot(vec3 p, vec3 a){ float c = cos(a.x), s = sin(a.x); p = vec3(p.x, p.y*c - p.z*s, p.y*s + p.z*c); c = cos(a.y); s = sin(a.y); p = vec3(p.x*c + p.z*s, p.y, -p.x*s + p.z*c); c = cos(a.z); s = sin(a.z); return vec3(p.x*c - p.y*s, p.x*s + p.y*c, p.z); }
+float sm(float x){ x = clamp(x, 0., 1.); return x*x*(3. - 2.*x); }
+vec2 px(vec2 p){ return uC + vec2(p.x, -p.y)*uS*R0; }
+/* Speed stretches the logo along its path, like something soft that is being thrown. */
+vec2 soft(vec2 p, float k){ float a = length(uSq)*k; if (a < 1e-4) return p; vec2 d = normalize(uSq), l = d*dot(p, d); return p + l*a - (p - l)*a*.38; }
+vec4 clip(vec2 q){ return vec4(q.x/uRes.x*2. - 1., 1. - q.y/uRes.y*2., 0, 1); }
+/* The cursor leaves a wake: everything light bends around it. */
+vec2 wake(vec2 q, float k){ for (int i = 0; i < 6; i++) { vec2 d = q - uTrail[i].xy; float R = 74.*uDpr + uS*.045, f = exp(-dot(d, d)/(R*R))*uTrail[i].z; q += d/(length(d) + 1.)*f*(26.*uDpr + uS*.018)*k; } return q; }
+float voice(float x){ return texture(uSpec, vec2(clamp(x, .01, .99), .5)).r; }
+/* The endless ribbon: three half twists around the orb. */
+vec3 ribbon(float u, float v){
+  float ph = 1.5*u + 2.5 + uTw, s = voice(.5 + .5*cos(u + .75));
+  float w = .40*(1. + .22*n3(1, vec3(cos(u)*1.3, sin(u)*1.3, 2. + uT)))*(1. + uHear*(.25 + .9*s))*v;
+  float rr = uOpen + w*cos(ph) + uHear*s*(.34 + .16*sin(u*18. - uT*9. + v*2.4));
+  rr += uBeat*.16 + uHear*uLevel*.10*sin(u*5. + uT*20.);
+  vec3 ring = vec3(rr*cos(u), rr*sin(u), w*sin(ph) + uHear*s*.34*sin(u*11. + uT*7.)); ring = rot(ring, vec3(-uTilt, 0, 0));
+  if (uKnot > .001) {                                                       // the loop can open into an infinity sign
+    float d = 1. + sin(u)*sin(u), e = u + .004, f = 1. + sin(e)*sin(e); vec3 a = vec3(2.55*cos(u)/d, 2.9*sin(u)*cos(u)/d, 1.45*sin(u)), b = vec3(2.55*cos(e)/f, 2.9*sin(e)*cos(e)/f, 1.45*sin(e)), t = normalize(b - a), n = normalize(vec3(-t.y, t.x, 0)), c = cross(t, n);
+    ring = mix(ring, a + w*1.15*(n*cos(ph) + c*sin(ph)), uKnot); }
+  return rot(ring, vec3(0, uYaw, 0)); }
+/* Gravity: light that passes behind the orb is pushed outwards. */
+vec2 bend(vec3 p){ float b = length(p.xy) + 1e-5, t = p.z < 0. ? .6*(-p.z)/sqrt(.7 - p.z) : 0., n = (b + sqrt(b*b + 4.*t*t))*.5; vec2 q = p.xy*n/b; float c = cos(uRoll), s = sin(uRoll); return vec2(q.x*c - q.y*s, q.x*s + q.y*c); }
+`;
+const QUAD = `in vec2 a; out vec2 t; void main(){ t = a*.5 + .5; gl_Position = vec4(a, 0, 1); }`, DOT = `in float k; out vec4 o; void main(){ float d = length(gl_PointCoord - .5)*2.; o = vec4(k*smoothstep(1., .3, d), 0, 0, 0); }`;
+const SH = {
+ribbon: [`in vec2 a; out vec2 uv; out float z, m;
+void main(){ float u = a.x, v = a.y; vec3 p = ribbon(u, v); z = p.z; uv = vec2(u/TAU, v);
+  float n = n3(1, vec3(cos(u)*2. + 2.*v*cos(u*.5), sin(u)*2., 2.*v*sin(u*.5) + uT)), run = pow(.5 + .5*cos(u - uTurn), 14.)*(.35 + .9*uThink);
+  m = clamp(.40 + .55*pow(abs(v), 4.) + .42*n + .10*p.z + run + uHear*uLevel*.25, .08, 1.35); gl_Position = clip(wake(px(soft(bend(p), .7) + uRO), 1.)); }`,
+`in vec2 uv; in float z, m; out vec4 o; uniform float uN;
+void main(){ if (z*uSide < 0. || uv.x > uReveal) discard; float c = (uv.y + 1.)*.5*(uN - 1.), q = max(fwidth(c), 1e-4), d = abs(fract(c + .5) - .5)/q, l = clamp(uW*.5 + .5 - d, 0., 1.);
+  l = mix(l, min(1., uW*q), smoothstep(.35, .8, q))*step(-.5, c)*step(c, uN - .5); o = vec4(l*(m + (uReveal < 1. ? 2.4*exp(-(uReveal - uv.x)*38.) : 0.))*(uSide < 0. ? .92 : 1.), 0, 0, 0); }`],
+orb: [`in vec3 a; out vec3 p0, q;
+void main(){ p0 = a; vec3 p = rot(a, vec3(.35 + uPitch, -.45 + uSpin, .3)); float F = 1.35, T = uT + 21.;
+  vec3 d = normalize(p + .4*vec3(n3(0, vec3(p.x*F + 7.1, p.y*F + T, p.z*F)), n3(0, vec3(p.x*F, p.y*F + 19.7, p.z*F + T)), n3(0, vec3(p.x*F + T, p.y*F, p.z*F + 31.3))));
+  float h = .09*(1. + uSpeak*uLevel*.9 - uThink*.45)*(n3(0, vec3(p.x*1.5 + 3.3, p.y*1.5 + T*.8, p.z*1.5 + 11.)) + .75*n3(0, vec3(p.x*2.7 + T*.6, p.y*2.7 + 5.5, p.z*2.7 + 2.2)));
+  float g = acos(clamp(dot(p, normalize(vec3(-.25, .2, 1))), -1., 1.)); h += uSpeak*(.055*uLevel*sin(g*11. - uT*13.) + .24*voice(g/PI*.95)*(.6 + .4*cos(atan(p.y, p.x)*6. + uT*2.)));
+  float c = 1. - dot(p, uPullDir); h += uPull*(.34*exp(-c*17.) + .08*exp(-c*4.5) + .022*sin(c*34. - uT*22.)*exp(-c*5.));        // it reaches for the cursor
+  float az = atan(p.y, p.x), v = voice(.04 + .9*abs(fract(az/TAU*2. + .25)*2. - 1.));                                          // your voice, all the way around
+  h += uHear*(.60*v*smoothstep(1., .15, abs(p.z))*(.7 + .3*sin(uT*30. + az*8.)) + .10*uLevel*sin(p.y*11. - uT*26.)) + uBeat*.09;
+  h += uBurst*(.35 + 2.6*max(0., n3(0, p*3.1 + 7.)) + .5*n3(0, p*7. + T));
+  q = d*(1. + h)*uGrow*1.025; float m = 3.6/(3.6 - min(q.z, 2.6)); gl_Position = clip(px(soft(q.xy*m, 1.))); }`,
+`in vec3 p0, q; out vec4 o; uniform float uPass, uL;
+float grid(float x){ float c = (asin(clamp(x, -.9995, .9995)) + PI*.5)/PI*uL - .5, q = max(fwidth(c), 1e-4), d = abs(fract(c + .5) - .5)/q; return mix(clamp(uW*.5 + .5 - d, 0., 1.), min(1., uW*q), smoothstep(.4, .9, q)); }
+void main(){ vec3 n = normalize(cross(dFdx(q), dFdy(q))); float fr = 1. - abs(n.z); bool f = gl_FrontFacing; if (uPass < .5) { float k = .95*(1. - clamp(uBurst*1.3, 0., 1.)); o = vec4(0, k, 0, k); return; }
+  float a = f ? .34 + .62*pow(fr, 1.3) : .10 + .22*fr, g = 1. - (1. - grid(p0.y)*a)*(1. - grid(p0.x)*a); vec2 d = normalize(q.xy + 1e-4); float hot = .28 + .72*pow(abs(dot(d, vec2(-.85, -.53))), 2.);
+  o = vec4(g*(1. + uVoice*.8 + uBeat*.35)*(1. - uBurst*.55), 0, f ? pow(fr, 2.4)*hot*(.75 + uVoice*1.6 + uBeat*.8 + uThink*.3 + uPull*.35)*(1. - uBurst) : 0., 0); }`],
+pts: [`in vec4 a, b; out float k; uniform float uFrom, uTo, uMix, uSort, uHot, uPick, uHold, uWord, uCount; uniform vec2 uLean;
+void place(int s, out vec2 q, out float z, out float l, out float sz){ int id = gl_VertexID; l = 0.; z = 1.; sz = 1.; q = uC;
+  if (s == 0 || s == 5) {                                                             // stardust on the ribbon; the rest wait inside the orb
+    if (id < 1400) { float u = a.x*TAU + uT*.05*(1. + 5.*uThink)*(.6 + b.w), v = (a.y - .5)*2.*(1. + 1.5*b.y*b.y); vec3 p = ribbon(u, v) + (b.xyz - .5)*.26; p *= 1. - .42*uThink*fract(b.w*7. + uT*.35) + (uBeat*.22 + uVoice*.30)*b.w; q = px(soft(bend(p), .7) + uRO); z = p.z; l = .2 + .7*a.w; }
+    else if (id < 2900) {                                                             // five comets on their own orbits
+      float c = floor(a.x*5.), w = b.w*b.w, R = 2.15 + c*.30, an = uT*(5.2 - c*.7)*(mod(c, 2.) < .5 ? 1. : -1.)*(1. + uThink) + c*1.7 - w*1.15*(mod(c, 2.) < .5 ? 1. : -1.);
+      vec3 p = rot(vec3(cos(an)*R, (b.x - .5)*.05*(1. + 5.*w), sin(an)*R) + (b.xyz - .5)*.10*w, vec3(.5 + c*1.1, c*.7 + uYaw, c*1.9)); q = px(bend(p) + uRO*.6); z = p.z; l = (1. - w)*(1. - w)*1.1; sz = 2.1 - 1.6*w; }
+    else { vec3 p = normalize(a.xyz - .5); float R = .9 + uBurst*(.4 + 3.4*b.w*b.w), s = uBurst*(1.5 + 2.*b.w); p.xz = mat2(cos(s), sin(s), -sin(s), cos(s))*p.xz; q = px(p.xy*uGrow*R); z = p.z*uBurst - 1. + uBurst; l = smoothstep(.02, .35, uBurst)*(.25 + .7*a.w); } }
+  else if (s == 1) {                                                                  // noise that sorts itself into three rings
+    float band = a.x < .10 ? 0. : a.x < .34 ? 1. : 2., R = 1.52 + band*.60, an = a.y*TAU + uT*(1.5 - .38*band), th = .10 + .11*band;
+    vec3 p = rot(vec3(cos(an)*R + (b.x - .5)*th, (b.y - .5)*th*.8, sin(an)*R), vec3(.30 + band*.13 + uLean.y*.3, uLean.x*.3, -.52 + band*.40));
+    vec3 c = (vec3(b.x, b.y, b.z) - .5)*vec3(6.6, 5.6, 3.) + .5*vec3(n3(1, vec3(b.xy*5., uT)), n3(1, vec3(b.yz*5., uT + 9.)), 0.); float w = sm(uSort*1.8 - b.w*.8);
+    p = mix(c, p, w); q = px(p.z < 0. ? p.xy*(1. + .10*w) : p.xy); z = p.z; l = mix(.16 + .6*a.w, uHot < -.5 ? .30 + .6*a.w*(1.25 - .25*band) : abs(band - uHot) < .5 ? 1.25 : .10, w); sz = 1. + (1. - band*.5)*.5; }
+  else if (s == 2) {                                                                  // the day: 96 quarter hours around the orb
+    float bar = floor(a.x*96.), an = (bar + .5)/96.*TAU, e = abs(bar - uPick); e = min(e, 96. - e); float sel = exp(-e*e*.55); vec4 h = texelFetch(uDay, ivec2(int(bar), 0), 0);
+    float r = 1.36 + a.y*(h.r*.92 + sel*.46) + uHear*voice(abs(bar/48. - 1.))*.4*a.y, side = (b.x - .5)*(.030 + .02*sel);
+    vec3 p = rot(vec3(sin(an)*r + cos(an)*side, cos(an)*r - sin(an)*side, (b.y - .5)*.06), vec3(uLean.y*.22, uLean.x*.22, 0)); q = px(p.xy); z = 1.; l = .14 + .62*h.g + sel*1.1; sz = 1.05 + sel*.5; }
+  else if (s == 3) {                                                                  // a word, written in light
+    vec4 w = texelFetch(uText, ivec2(id % 128, id / 128), 0); vec2 e = mix(w.zw, w.xy, sm(uWord*1.7 - b.w*.7)); float mid = sin(PI*clamp(uWord*1.7 - b.w*.7, 0., 1.));
+    q = uPC + e*uPS + vec2(sin(uT*7. + b.x*40.), cos(uT*6. + b.y*40.))*uPS*.0028 + mid*uPS*.10*(b.xy - .5); l = .40 + .60*a.w; sz = 1.15*clamp(uPS/uDpr/310., 1., 2.1); }
+  else {                                                                              // a shield that closes as you hold
+    float N = uCount, y = 1. - 2.*(float(id) + .5)/N, f = float(id)*2.3999632 + uT*.35, r = sqrt(1. - y*y), c = sm((uHold*1.3 - (y*.5 + .5))/.24);
+    vec3 p = rot(vec3(cos(f)*r, y, sin(f)*r)*1.74, vec3(.3 + uLean.y*.3, uLean.x*.3, -.25)); p *= 1. + (1. - c)*(.10 + 1.15*b.w*b.w); q = px(p.xy*(4.6/(4.6 - p.z))); z = p.z; l = mix(.10 + .24*a.w, .50 + .4*a.w, c); sz = mix(.95, 1.25, c); } }
+void main(){ vec2 A, B; float za, zb, la, lb, sa, sb; place(int(uFrom + .5), A, za, la, sa); float m = 0.; vec2 q = A; float z = za, l = la, s = sa;
+  if (uMix > 0.) { place(int(uTo + .5), B, zb, lb, sb); m = sm(uMix*1.7 - b.w*.7); q = mix(A, B, m) + sin(PI*m)*uS*.11*vec2(cos(b.x*TAU + uT*4.), sin(b.y*TAU + uT*4.)); z = mix(za, zb, m); l = mix(la, lb, m); s = mix(sa, sb, m); }
+  float g = sm(uGather*1.6 - b.w*.6), an = (1. - g)*(2.5 + b.x*2.); vec2 e = mix((b.xy - .5)*uRes*1.5, q - uC, g); q = uC + mat2(cos(an), sin(an), -sin(an), cos(an))*e; q = wake(q, 1.5);
+  k = l*(.35 + .65*smoothstep(0., .25, uGather)); gl_Position = z*uSide < 0. || l < .004 ? vec4(9) : clip(q); gl_PointSize = ((.9 + 1.7*b.z*b.z)*s*clamp(uS/uDpr/620., .8, 1.35) + .5)*uDpr; }`, DOT],
+streak: [`in vec4 a, b; out float k; uniform float uWarp, uWarpT;
+void main(){ float L = length(uRes)*.72, r = fract(a.y + uWarpT*(.25 + .75*a.z)), e = b.x, an = a.x*TAU + uT*.02, R = (.05 + r*r)*L - e*uWarp*(30. + 420.*a.z)*uDpr*r; k = (1. - e)*a.w*uWarp*smoothstep(.02, .25, r); gl_Position = clip(uC + vec2(cos(an), sin(an))*max(R, 0.)); }`, `in float k; out vec4 o; void main(){ o = vec4(k, 0, 0, 0); }`],
+stars: [`in vec4 a; out float k; uniform vec2 uPar;
+void main(){ vec2 q = vec2(a.x, fract(a.y + uPar.y*.02*(.3 + a.z)))*uRes, d = (q - uC + vec2(uPar.x*a.z*22.*uDpr, 0.))/(uS*R0); float s = uT*.012*(.4 + a.z); d = mat2(cos(s), sin(s), -sin(s), cos(s))*d;
+  float b = length(d) + 1e-4; d *= (b + sqrt(b*b + 2.6))*.5/b; k = a.w*(.55 + .45*sin(uT*(1. + a.z*2.) + a.x*40.)); gl_Position = clip(wake(uC + d*uS*R0, .5)); gl_PointSize = (1. + 1.5*a.z*a.z)*uDpr; }`, DOT],
+/* What moves behind everything, drawn small and soft: 0 nebula, 1 silk, 2 galaxy. */
+smoke: [QUAD, `in vec2 t; out vec4 o; uniform vec2 uMouse; uniform float uMouseOn, uFall, uScene, uShock, uShockK;
+float h2(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + 1.), f.x), f.y); }
+float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a*vn(p); p = mat2(1.6, 1.2, -1.2, 1.6)*p + 3.1; a *= .5; } return s; }
+vec3 hue(float x){ vec3 a = vec3(.04, .70, 1.), b = vec3(.12, .24, 1.), c = vec3(.42, .13, 1.), d = vec3(.85, .11, 1.), e = vec3(1., .12, .90); x = clamp(x, 0., 1.)*4.; return x < 1. ? mix(a, b, x) : x < 2. ? mix(b, c, x - 1.) : x < 3. ? mix(c, d, x - 2.) : mix(d, e, x - 3.); }
+void main(){ vec2 px = vec2(t.x, 1. - t.y)*uRes, p = (px - uC)/min(uRes.x, uRes.y), m = (px - uMouse)/min(uRes.x, uRes.y); float r = length(p), T = uT*6.25, side = (px.x/uRes.x*.62 + px.y/uRes.y*.38);
+  p += m/(length(m) + .02)*exp(-dot(m, m)*26.)*.13*uMouseOn;                             // the cursor parts it
+  vec3 c = vec3(0);
+  if (uScene < .5) {                                                                     // smoke pulled into a slow whirl around the logo
+    float a = .95/(r + .30) + T*.06, s = sin(a), k = cos(a); vec2 q = mat2(k, s, -s, k)*p*1.55 + vec2(0, uFall*.35), w = vec2(fbm(q + T*.09), fbm(q + vec2(5.2, 1.3) - T*.08)), v = vec2(fbm(q + 2.6*w + vec2(1.7, 9.2) + T*.13), fbm(q + 2.6*w + vec2(8.3, 2.8) - T*.10));
+    float f = fbm(q + 2.4*v), cloud = smoothstep(.30, .80, f), fil = pow(1. - abs(2.*fbm(q*1.7 + 3.*v) - 1.), 9.);
+    c = hue(side*.75 + v.x*.42 - .06)*(cloud*cloud*.92 + fil*.62*(.35 + cloud))*(.70 + .60*exp(-r*1.4)); c += hue(side + .2)*exp(-r*3.1)*.10; }
+  else if (uScene < 1.5) {                                                               // curtains of silk crossing the page
+    for (int i = 0; i < 7; i++) { float n = float(i), x = p.x*1.25 + n*.31, y = p.y + .06*n - .20 + uFall*.05; float w = .17*sin(x*1.9 + T*(.16 + n*.017) + n) + .085*sin(x*4.3 - T*.23 + n*1.7) + .20*(vn(vec2(x*1.4 + n, T*.09 + n)) - .5) + uVoice*.05*sin(x*22. - T*3. + n);
+      float d = y - w, up = smoothstep(.30, 0., d)*step(0., d), thin = .0035/(abs(d) + .0035); c += hue(side + (n - 3.)*.07)*(up*up*.17*(.5 + .5*sin(x*31. + n*9.)*.35 + .25) + thin*.34); } c *= 1.15; }
+  else {                                                                                 // a galaxy turning, with the logo at its heart
+    vec2 q = p; q.y *= 1.75; q = mat2(.93, .36, -.36, .93)*q; float R = length(q) + .001, a = atan(q.y, q.x), sw = a*2. - log(R)*4.6 + T*.16, arm = pow(.5 + .5*cos(sw), 2.6), dust = fbm(q*4.2 + vec2(cos(sw), sin(sw))*.8 - T*.03);
+    c = hue(side + .10*sin(sw))*(arm*(.18 + 2.1*dust*dust)*exp(-R*.95)*1.15 + exp(-R*4.)*.25); }
+  c *= 1. + uVoice*(1.1 + .9*sin(r*26. - T*7.)) + uBeat*.35 + exp(-dot(m, m)*34.)*uMouseOn*.8 + uThink*.35;
+  o = vec4(c*.62, 1); }`],
+blur: [QUAD, `in vec2 t; out vec4 o; uniform sampler2D uTex; uniform vec2 uStep; uniform float uSig;
+void main(){ if (uSig <= 0.) { o = .25*(texture(uTex, t + uStep) + texture(uTex, t - uStep) + texture(uTex, t + uStep*vec2(1, -1)) + texture(uTex, t - uStep*vec2(1, -1))); return; }
+  vec4 s = vec4(0); float w = 0.; for (int i = -9; i <= 9; i++) { float g = exp(-.5*float(i*i)/(uSig*uSig)); s += texture(uTex, t + uStep*float(i))*g; w += g; } o = s/w; }`],
+final: [QUAD, `in vec2 t; out vec4 o; uniform sampler2D uMask, uB1, uB2, uSmoke; uniform float uShock, uShockK, uRing, uRingT, uMouseOn, uSpan, uGridA; uniform vec2 uMouse;
+vec3 ramp(float x, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e){ return x < .28 ? mix(a, b, x/.28) : x < .52 ? mix(b, c, (x - .28)/.24) : x < .76 ? mix(c, d, (x - .52)/.24) : mix(d, e, (x - .76)/.24); }
+#define C(h) vec3(float((h>>16)&255), float((h>>8)&255), float(h&255))/255.
+void main(){ vec2 p = vec2(t.x, 1. - t.y)*uRes, d = p - uC; float R = uS*R0, r = length(d)/R, sh = 0.; vec2 tx = t;
+  if (uShock >= 0.) { float w = r - uShock*8.5; sh = exp(-w*w*2.6)*exp(-uShock*1.5)*uShockK; vec2 s = normalize(d + 1e-3)*sh*R*.20; tx += vec2(-s.x, s.y)/uRes; }
+  vec3 m = texture(uMask, tx).rgb; vec4 b1 = texture(uB1, tx), b2 = texture(uB2, tx);
+  float x = clamp((d.x + d.y)/uSpan*.25 + .5, 0., 1.), ml = uMouseOn*exp(-dot(p - uMouse, p - uMouse)/(uDpr*uDpr*26000.));
+  vec3 deep = ramp(x, C(0x0AB4FF), C(0x1F3DFF), C(0x6A22FF), C(0xD81CFF), C(0xFF1FE6)), crisp = ramp(x, C(0x8FE6FF), C(0x6FA0FF), C(0xA78BFF), C(0xF58CFF), C(0xFF9CF6)), col = vec3(0);
+  col += texture(uSmoke, tx).rgb*(1. - m.g)*uGridA*(1. + sh*2.2);
+  float ring = 0.; for (int i = 0; i < 4; i++) { float f = fract(uRingT + float(i)*.25), q = 1.25 + f*3.1, w = (r - q)*R/(1.1*uDpr); ring += exp(-w*w)*(1. - f)*smoothstep(0., .12, f); }
+  col += crisp*ring*uRing*(1. - m.g) + mix(C(0x04123A), C(0x33083F), x)*m.g + deep*ml*.055;
+  col += deep*(m.b*.45 + (b1.r*.42 + b1.b*.30) + (b2.r*.66 + b2.b*.75)) + crisp*m.r*(1. + ml*.8 + sh*.6);
+  if (uShock >= 0.) { float w = r - uShock*8.5; col += crisp*exp(-w*w*26.)*exp(-uShock*3.2)*.4*uShockK; }
+  o = vec4(max(col + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) - .5)/170., 0.), m.g); }`],
+};
+const scene = $('scene'), gl = scene.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+const small = Math.min(innerWidth, innerHeight) < 600, COUNT = small ? 7600 : 15000, TW = 128, TH = Math.ceil(COUNT / TW);
+let draw = null, putWord = () => {};
+const prog = {};
+/* All programs compile side by side while the page is already usable. */
+async function compile() {
+  const side = gl.getExtension('KHR_parallel_shader_compile');
+  for (const k in SH) { const p = gl.createProgram(), sh = [gl.VERTEX_SHADER, gl.FRAGMENT_SHADER].map((t, i) => { const s = gl.createShader(t); gl.shaderSource(s, HEAD + SH[k][i]); gl.compileShader(s); gl.attachShader(p, s); return s; }); gl.bindAttribLocation(p, 0, 'a'); gl.bindAttribLocation(p, 1, 'b'); gl.linkProgram(p); prog[k] = { p, sh }; }
+  const t0 = performance.now(); if (side) while (performance.now() - t0 < 12000 && !gl.isContextLost() && Object.values(prog).some(({ p }) => !gl.getProgramParameter(p, side.COMPLETION_STATUS_KHR))) await new Promise(r => setTimeout(r, 16));
+}
+function buildScene() {
+  for (const k in SH) { const { p, sh } = prog[k]; if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(k + ': ' + sh.map(s => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(p));
+    const loc = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const u = gl.getActiveUniform(p, i), name = u.name.replace('[0]', ''); loc[name] = [gl.getUniformLocation(p, u.name), u.type]; } prog[k] = { p, loc }; }
+  const shuffle = seed => { const r = rng(seed), a = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = r() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const tex = (w, h, inF, f, type, data, filter) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, inF, w, h, 0, f, type, data); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, filter); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); return t; };
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  const r = rng(5), dayData = new Uint8Array(96 * 4); for (let i = 0; i < 96; i++) { const b = !!busyAt(i), night = i < 26 || i > 90; dayData.set([(b ? .62 + .3 * r() : night ? .07 + .05 * r() : .16 + .22 * r()) * 255, b ? 255 : 0, 0, 255], i * 4); }
+  paintDay = () => { const r = rng(5 + day); for (let i = 0; i < 96; i++) { const b = !!busyAt(i), night = i < 26 || i > 90; dayData.set([(b ? .62 + .3 * r() : night ? .07 + .05 * r() : .16 + .22 * r()) * 255, b ? 255 : 0, 0, 255], i * 4); } gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, dayT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 96, 1, gl.RGBA, gl.UNSIGNED_BYTE, dayData); };
+  const perm = tex(256, 2, gl.R8, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([...shuffle(20261227), ...shuffle(4242)]), gl.NEAREST);   // the logo's own two noise tables
+  const specT = tex(BANDS, 1, gl.R8, gl.RED, gl.UNSIGNED_BYTE, spec, gl.LINEAR), dayT = tex(96, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, dayData, gl.NEAREST), wordData = new Float32Array(TW * TH * 4), wordT = tex(TW, TH, gl.RGBA32F, gl.RGBA, gl.FLOAT, wordData, gl.NEAREST);
+  const wc = document.createElement('canvas'); wc.width = 640; wc.height = 220; const wg = wc.getContext('2d', { willReadFrequently: true });
+  putWord = text => { const ar = /[\u0600-\u06FF]/.test(text); let fs = 150; do { wg.font = ar ? `600 ${fs}px Alexandria,Tahoma,sans-serif` : `750 ${fs}px Anybody,Alexandria,system-ui,sans-serif`; fs -= 6; } while (wg.measureText(text).width > 620 && fs > 24);
+    wg.clearRect(0, 0, 640, 220); wg.fillStyle = '#fff'; wg.textAlign = 'center'; wg.textBaseline = 'middle'; wg.fillText(text, 320, 112); const px = wg.getImageData(0, 0, 640, 220).data, hit = []; for (let y = 0; y < 220; y += 2) for (let x = 0; x < 640; x += 2) if (px[(y * 640 + x) * 4 + 3] > 120) hit.push([x, y]); if (!hit.length) return;
+    for (let i = 0; i < COUNT; i++) { const o = i * 4, h = hit[Math.random() * hit.length | 0]; wordData[o + 2] = wordData[o]; wordData[o + 3] = wordData[o + 1]; wordData[o] = (h[0] + Math.random() * 2 - 320) / 320; wordData[o + 1] = (h[1] + Math.random() * 2 - 110) / 320; }
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, wordT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TW, TH, gl.RGBA, gl.FLOAT, wordData); };
+  const mesh = (sizes, data, index) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); const st = sizes.reduce((a, b) => a + b) * 4; let o = 0; sizes.forEach((n, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, st, o); o += n * 4; }); if (index) { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(index), gl.STATIC_DRAW); } gl.bindVertexArray(null); return { v, n: index ? index.length : data.length / (st / 4), ix: !!index }; };
+  const grid = (nx, ny, f, size) => { const d = [], ix = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) d.push(...f(i / nx, j / ny)); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; ix.push(a, b, b + 1, a, b + 1, a + 1); } return mesh([size], d, ix); };
+  const TAU = Math.PI * 2, gRibbon = grid(384, 14, (x, y) => [x * TAU, (y * 2 - 1) * 1.03], 2), gOrb = grid(small ? 168 : 216, small ? 84 : 108, (x, y) => { const th = y * Math.PI, f = x * TAU; return [Math.sin(th) * Math.cos(f), Math.sin(th) * Math.sin(f), Math.cos(th)]; }, 3);
+  const cloud = [], stars = []; for (let i = 0; i < COUNT * 8; i++) cloud.push(r()); for (let i = 0; i < 520; i++) stars.push(r() * 1.3 - .15, r(), r(), .10 + .42 * r() * r());
+  const rays = []; for (let i = 0; i < 420; i++) { const q = [r(), r(), r(), .3 + .7 * r()]; rays.push(...q, 0, 0, 0, 0, ...q, 1, 0, 0, 0); }
+  const gRays = mesh([4, 4], rays), gCloud = mesh([4, 4], cloud), gStars = mesh([4], stars), gQuad = mesh([2], [-1, -1, 3, -1, -1, 3]), half = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float');
+  let fb = {}, W = 0, H = 0;
+  const target = (w, h, hi) => { const t = hi && half ? tex(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, null, gl.LINEAR) : tex(w, h, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, null, gl.LINEAR), f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h }; };
+  function size(w, h) { if (w === W && h === H) return; W = scene.width = w; H = scene.height = h; for (const k in fb) { if (fb[k].t) gl.deleteTexture(fb[k].t); gl.deleteFramebuffer(fb[k].f); if (fb[k].rb) gl.deleteRenderbuffer(fb[k].rb); }
+    const q = n => [Math.max(1, Math.ceil(w / n)), Math.max(1, Math.ceil(h / n))]; gl.activeTexture(gl.TEXTURE8); fb = { mask: target(w, h), a1: target(...q(4), true), b1: target(...q(4), true), a2: target(...q(16), true), b2: target(...q(16), true), smoke: target(...q(4), true) };
+    const rb = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, Math.min(2, gl.getParameter(gl.MAX_SAMPLES)), gl.RGBA8, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb); fb.ms = { f, rb }; }
+  const UNIT = { uPerm: 0, uSpec: 1, uMask: 2, uB1: 3, uB2: 4, uTex: 5, uDay: 6, uText: 7, uSmoke: 9 }, bind = (unit, t) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); };
+  function use(k, u, extra) { const { p, loc } = prog[k]; gl.useProgram(p); for (const n in loc) { const [l, type] = loc[n]; if (type === gl.SAMPLER_2D) { gl.uniform1i(l, UNIT[n]); continue; } const v = extra && n in extra ? extra[n] : u[n]; if (v === undefined) continue; if (type === gl.FLOAT) gl.uniform1f(l, v); else if (type === gl.FLOAT_VEC2) gl.uniform2fv(l, v); else gl.uniform3fv(l, v); } }
+  const show = (g, points) => { gl.bindVertexArray(g.v); g.ix ? gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0) : gl.drawArrays(points ? gl.POINTS : gl.TRIANGLES, 0, g.n); };
+  const pass = (src, dst, step, sig) => { gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f); gl.viewport(0, 0, dst.w, dst.h); bind(5, src.t); use('blur', {}, { uStep: [step[0] / src.w, step[1] / src.h], uSig: sig }); show(gQuad); };
+  draw = (u, soft) => { const [w, h] = u.uRes, fresh = w !== W || h !== H; size(w, h); bind(0, perm); bind(6, dayT); bind(7, wordT); bind(1, specT); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BANDS, 1, gl.RED, gl.UNSIGNED_BYTE, spec);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb.ms.f); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    const N = Math.round(clamp(u.uHome * .044, 18, 50)), wR = Math.max(1, 1.8 / 1400 * u.uS), wO = Math.max(1, .00094 * u.uS);
+    use('stars', u); show(gStars, true); if (u.uWarp > .01) { use('streak', u); gl.bindVertexArray(gRays.v); gl.drawArrays(gl.LINES, 0, gRays.n); }
+    const side = s => { if (u.uReveal > .004) { use('ribbon', u, { uSide: s, uW: wR, uN: N }); show(gRibbon); } use('pts', u, { uSide: s, uCount: COUNT }); show(gCloud, true); };
+    side(-1); if (u.uGrow > .01) { const L = Math.round(clamp(u.uHome * .062, 16, 46)); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); use('orb', u, { uPass: 0, uL: L, uW: wO }); show(gOrb); gl.blendFunc(gl.ONE, gl.ONE); use('orb', u, { uPass: 1, uL: L, uW: wO }); show(gOrb); }
+    side(1); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb.ms.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, fb.mask.f); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    const bs = clamp(u.uS, 380 * u.uDpr, 2000), s1 = 12 / 1400 * bs / 4, s2 = 50 / 1400 * bs / 16; pass(fb.mask, fb.a1, [1, 1], 0); pass(fb.a1, fb.b1, [1, 0], s1); pass(fb.b1, fb.a1, [0, 1], s1); pass(fb.a1, fb.a2, [1, 1], 0); pass(fb.a2, fb.b2, [1, 0], s2); pass(fb.b2, fb.a2, [0, 1], s2);
+    if (soft || fresh) { gl.bindFramebuffer(gl.FRAMEBUFFER, fb.smoke.f); gl.viewport(0, 0, fb.smoke.w, fb.smoke.h); use('smoke', u); show(gQuad); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); bind(2, fb.mask.t); bind(3, fb.a1.t); bind(4, fb.a2.t); bind(9, fb.smoke.t); use('final', u); show(gQuad); };
+}
+function noGpu(e) { console.warn('LARA: showing the still logo.', e || ''); draw = null; scene.hidden = true; $('still').hidden = false; }
+const lit = (async () => { try { if (!gl) throw Error('no WebGL 2'); await compile(); buildScene(); } catch (e) { noGpu(e); } })();
+scene.addEventListener('webglcontextlost', e => { e.preventDefault(); noGpu(); });
+
+/* The background: the logo's own, painted once with a fine grain so it never bands. */
+function drawSky() { const c = $('sky'), w = c.width = Math.max(2, view.w >> 1), h = c.height = Math.max(2, view.h >> 1), g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#03020A'; g.fillRect(0, 0, w, h);
+  [[1, .38, '38,7,63'], [0, .62, '11,10,60']].forEach(([x, y, rgb]) => { const R = Math.hypot(w, h * .62) * .52, q = g.createRadialGradient(x * w, y * h, 0, x * w, y * h, R); q.addColorStop(0, `rgba(${rgb},1)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, w, h); });
+  const d = g.getImageData(0, 0, w, h), a = d.data; for (let i = 0; i < a.length; i += 4) { const n = (Math.random() - .5) * 3.4; a[i] += n; a[i + 1] += n; a[i + 2] += n; } g.putImageData(d, 0, 0); }
+
+/* ================================================= where everything stands
+   Per chapter: centre x, centre y, size, ribbon shown, orb size, particle shape. */
+function stage(i) { const { w, h, narrow, tall } = view, f = x => rtl() ? 1 - x : x;
+  if (i === 'chat') return w <= 900 ? [.5, .215, Math.min(h * .36, w * .9), 1, 1] : [f(.245), .45, Math.min(h * .66, w * .43), 1, 1];
+  if (tall && !narrow && i === 0) return [.5, .345, Math.min(h * .57, w), 1, 1]; if (tall && !narrow && i === 5) return [.5, .27, Math.min(h * .42, w), 1, 1];
+  return (narrow ? [[.5, .36, Math.min(h * .62, w * 1.10), 1, 1], [.5, .27, Math.min(h * .42, w * .84), 0, .72], [.5, .225, Math.min(h * .38, w * .84), 0, .92], [.5, .125, h * .17, 0, 1], [.5, .28, Math.min(h * .52, w * 1.02), 0, .9], [.5, .29, Math.min(h * .44, w), 1, 1]]
+    : [[.5, .40, Math.min(h * .72, w), 1, 1], [f(.735), .47, Math.min(h * .68, w * .49), 0, .72], [f(.275), .47, Math.min(h * .80, w * .54), 0, .95], [.5, .165, h * .26, 0, 1], [f(.735), .47, Math.min(h * .90, w * .60), 0, .9], [.5, .36, Math.min(h * .62, w), 1, 1]])[i]; }
+/* When nobody touches the page the logo performs. Each act has a length and a script. */
+const perf = { i: -1, t: 0, gap: 1.2, name: '', shape: 1, mix: 0, mixTo: 0, knot: 0, knotTo: 0, burst: 0, burstTo: 0, yaw: 0, yawTo: 0, spin: 0, hold: 0, fired: 0 };
+const ACTS = { roll: [3.2, p => { if (!p.fired) { p.fired = 1; p.yawTo += Math.PI * 2; } }], rings: [7, p => { p.shape = 1; p.mixTo = +(p.t < 5.4); }], beat: [3.4, p => { [.2, .5, 1.5, 1.8].forEach((x, i) => { if (p.t > x && p.fired === i) { p.fired++; beat = 1; if (i % 2) boom(.8); } }); }], knot: [7, p => { p.knotTo = +(p.t < 5.4); if (p.t > 2.6 && !p.fired) { p.fired = 1; p.yawTo += Math.PI * 2; } }], burst: [5, p => { p.burstTo = +(p.t < 1.7); if (p.t > 2.9 && !p.fired) { p.fired = 1; boom(1); beat = 1; } }], dial: [6.4, p => { p.shape = 2; p.mixTo = +(p.t < 4.9); pickShow = (p.t * 16) % 96; }], twist: [3.6, p => { p.spin = p.t < 2.4 ? 3.4 : 0; }], shell: [6.4, p => { p.shape = 4; p.mixTo = +(p.t < 5); p.hold = clamp((p.t - .9) / 1.7) * +(p.t < 4); if (p.t > 2.7 && !p.fired) { p.fired = 1; boom(.8); } }] };
+let pickShow = -1;
+function perform(dt, hero) {
+  const p = perf, free = !calm.matches && state === 'idle' && born > 4 && mouse.rest > 1.7 && !grab.on && grab.t > 2 && !say.value && !document.hidden && Math.abs(pos - Math.round(pos)) < .02, order = hero ? ['roll', 'rings', 'beat', 'knot', 'burst', 'dial', 'twist', 'shell'] : ['roll', 'beat'];
+  if (!free) { p.mixTo = p.knotTo = p.burstTo = p.spin = p.hold = 0; p.name = ''; p.gap = .5; pickShow = -1; }
+  else if (!p.name) { p.gap -= dt; if (p.gap <= 0) { p.i = (p.i + 1) % order.length; p.name = order[p.i]; p.t = 0; p.fired = 0; } }
+  else { p.t += dt; const [len, run] = ACTS[p.name] || [0]; if (p.t > len) { p.name = ''; p.gap = .7; p.mixTo = p.knotTo = p.burstTo = p.spin = p.hold = 0; pickShow = -1; } else run(p); }
+  p.mix = near(p.mix, p.mixTo, free ? 2.3 : 6, dt); if (p.mixTo && p.mix > .985) p.mix = 1; if (!p.mixTo && p.mix < .01) p.mix = 0; p.knot = near(p.knot, p.knotTo, free ? 2.6 : 5, dt); p.burst = near(p.burst, p.burstTo, p.burstTo ? 4.2 : 2.7, dt); p.yaw = near(p.yaw, p.yawTo, 2.5, dt);
+}
+/* Two springs: the orb goes first, the ribbon is dragged behind it. */
+const body = { x: 0, y: 0, vx: 0, vy: 0, set: false }, tail = { x: 0, y: 0, vx: 0, vy: 0 };
+function spring(o, x, y, k, c, dt) { const n = Math.max(1, Math.ceil(dt / .008)), q = dt / n; for (let i = 0; i < n; i++) { o.vx += ((x - o.x) * k - o.vx * c) * q; o.vy += ((y - o.y) * k - o.vy * c) * q; o.x += o.vx * q; o.y += o.vy * q; } }
+/* The flight. The logo is never parked: it strings these moves together by itself, mouse or no mouse, and every one starts and ends at home.
+   Each move: seconds, then where it is (x and y from -1 to 1 of its playground, z closer or further). */
+const TURN = Math.PI * 2, tent = p => ease(Math.min(p, 1 - p) * 7), MOVES = {
+  glide: [8, p => [Math.sin(TURN * p) * .85, -.55 * Math.sin(TURN * 2 * p) * Math.cos(Math.PI * p), .10 * Math.sin(TURN * 2 * p)]],
+  dash: [4.6, p => p < .08 ? [0, 0, 0] : p < .30 ? [-1, -.55, .04] : p < .52 ? [1, .35, .12] : p < .74 ? [.12, -1, -.12] : [0, 0, 0]],
+  eight: [7, p => [Math.sin(TURN * p), .85 * Math.sin(TURN * 2 * p), .16 * Math.sin(TURN * p) * tent(p)]],
+  dive: [4.8, p => [.16 * Math.sin(TURN * 2 * p), -.25 * Math.sin(Math.PI * p), p < .42 ? -.46 * ease(p / .34) : p < .74 ? .34 : 0]],
+  loop: [5, p => [.62 * Math.sin(TURN * 2 * p), .5 - .5 * Math.cos(TURN * 2 * p) > 0 ? -1.05 * (.5 - .5 * Math.cos(TURN * 2 * p)) : 0, .12 * Math.sin(TURN * 2 * p)]],
+  hop: [5.2, p => { const e = tent(p); return [e * (-.85 + 1.7 * p), e * (.8 - 1.7 * Math.abs(Math.sin(Math.PI * 5 * p))), 0]; }] };
+const ROUTE = ['glide', 'dash', 'eight', 'dive', 'loop', 'hop'], path = { i: 0, t: 0, x: 0, y: 0, z: 0, k: 1 }, grab = { on: false, x: 0, y: 0, t: 9 };
+function soar(dt, big) {
+  path.t += dt; let m = MOVES[ROUTE[path.i]]; if (path.t >= m[0]) { path.t = 0; do path.i = (path.i + 1) % ROUTE.length; while (!big && path.i % 2); m = MOVES[ROUTE[path.i]]; }
+  const [x, y, z] = m[1](path.t / m[0]); path.x = near(path.x, x, 8, dt); path.y = near(path.y, y, 8, dt); path.z = near(path.z, z, 5, dt);
+}
+/* After a throw it flies free, bounces off the edges, then finds its way home. */
+function bounce() { const m = view.r0 * 1.15, hit = (p, v, lo, hi) => { if (body[p] < lo && body[v] < 0 || body[p] > hi && body[v] > 0) { const f = Math.abs(body[v]); body[p] = clamp(body[p], lo, hi); body[v] *= -.8; if (f > 260) { boom(clamp(f / 1800, .3, 1)); beat = 1; blip(180, .18, .2, 420); } } }; hit('x', 'vx', m, view.w - m); hit('y', 'vy', m, view.h - m); }
+let lastPos = 0, drift = 1, barIn = 0;
+let W0 = null, wordT = 1, wordAt = 0, wordI = -1, wordNow = '', wantWord = '', spinV = 0, pitchV = 0, spin = 0, pitch = 0;
+const WORDS = ['Hello', 'مرحبا', 'Meeting', 'اجتماع', 'Thank you', 'شكراً'];
+function words(t, dt) { wordT = Math.min(1, wordT + dt / 1.15); if (Math.abs(pos - 3) > .95 || goal.chat) return; const w = wantWord || (t > wordAt || wordI < 0 || !WORDS.includes(wordNow) ? WORDS[(wordI = (wordI + 1) % WORDS.length)] : wordNow); if (w !== wordNow) { wordNow = w; wordAt = t + 3.6; wordT = 0; putWord(w); } }
+
+/* ============================================================= every frame */
+const sharp = () => Math.min(devicePixelRatio || 1, 1.5); let quality = sharp(), slow = 1 / 60, judge = 0, trial = null, flat = 0, skyT = 0, last = performance.now(), born = calm.matches ? 99 : 0, banged = false, clock = 0, tw = 0, twV = 0, turnU = 0, ringT = 0, ring = 0;
+function measure() { view.w = innerWidth; view.h = innerHeight; view.narrow = innerWidth <= 760; view.tall = view.narrow || (innerWidth < 1100 && innerWidth / innerHeight < 1.3); W0 = null; secAt = null; if (measure.d !== devicePixelRatio) { measure.d = devicePixelRatio; quality = sharp(); trial = null; } clearTimeout(skyT); if (measure.sky) skyT = setTimeout(drawSky, 160); else { measure.sky = 1; drawSky(); } typed(true); readScroll(); }
+const put = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style[k] = v; } };
+/* The logo runs at the screen's full speed; the bar, the headings and the background at about 60 a second. */
+function frame(now) {
+  const raw = (now - last) / 1000, dt = Math.max(0, Math.min(.05, raw)), t = now / 1000, still = calm.matches, pace = still ? 0 : 1; last = now; look(dt); flat += dt; const soft = flat > .0125, dt2 = flat; if (soft) flat = 0; born += dt; nameIn = still ? 9 : Math.max(0, born - 1.5);
+  if (!banged && born > 1.05) { banged = true; boom(1.3); beat = 1; }
+  sense(t, dt); for (const k in live) live[k] = near(live[k], goal[k], k === 'chat' ? 3.6 : 4.4, dt); live.hold = near(live.hold, held, 9, dt);
+  pulse *= Math.exp(-dt * 3); if (shock >= 0) { shock += dt; if (shock > 2.4) shock = -1; }
+  /* stand where the scroll says */
+  const i = Math.min(4, Math.floor(pos)), f = ease(pos - i), A = stage(i), B = stage(i + 1), S = A.map((v, k) => mix(v, B[k], f)), Q = stage('chat'), c = ease(live.chat), want = S.map((v, k) => mix(v, Q[k], c));
+  if (!W0) W0 = want; W0 = W0.map((v, k) => still ? want[k] : near(v, want[k], 9, dt)); 
+  /* It flies by itself all the time. The cursor pulls it over, and close to the cursor it slows down so you can click it. */
+  const bx = W0[0] * view.w, by = W0[1] * view.h, hero = clamp(1 - pos * 2) * (1 - c), end = clamp((pos - 4.6) * 2.5) * (1 - c), lead = Math.max(hero, end * .7), touched = mouse.on && Math.hypot(mouse.x - view.cx, mouse.y - view.cy) < view.r0 * 1.35, away = mouse.on ? ease((mouse.rest - (touched ? 5 : 1.3)) / 1.4) : 1; drift = near(drift, away, 3, dt);
+  const ears = state === 'listening' || state === 'opening'; if (!still) soar(dt * (ears ? .6 : 1), lead > .5 && !ears); path.k = near(path.k, (touched && mouse.rest < 5 ? .10 : mix(.42, 1, away)) * (state === 'idle' ? 1 : ears ? .16 : .5), ears ? 2 : 3.2, dt);
+  view.s = W0[2] * (still ? 1 : 1 + path.z * path.k * mix(.35, 1, lead)); view.r0 = view.s * .1925;
+  const fx = clamp((mouse.x - bx) * mix(pos > 1.5 && pos < 2.5 ? .02 : .12, .60, lead), -view.w * mix(.04, .35, lead), view.w * mix(.04, .35, lead)) * (1 - drift), fy = clamp((mouse.y - by) * mix(.07, .55, lead), -view.h * mix(.035, .16, lead), view.h * mix(.035, .16, lead)) * (1 - drift);
+  const ax = mix(view.w * .042, Math.max(view.w * .17, (view.w * .5 - W0[2] * .45) * .88), lead), ay = view.h * mix(.05, view.tall ? .10 : .125, lead), wx = (path.x + .07 * Math.sin(clock * 1.7)) * ax * path.k, wy = (path.y + .12 * Math.sin(clock * 2.3 + 1)) * ay * path.k;
+  const gx = still ? bx : clamp(bx + fx + wx, 0, view.w), gy = still ? by : by + fy + wy;
+  if (!body.set || still && !grab.on) { Object.assign(body, { x: gx, y: gy, vx: 0, vy: 0, set: true }); Object.assign(tail, { x: gx, y: gy, vx: 0, vy: 0 }); }
+  if (grab.on) spring(body, grab.x, grab.y, 420, 34, dt); else { grab.t += dt; const back = ease((grab.t - .7) / 1.9); spring(body, gx, gy, 44 * back, mix(.9, 8.2, back), dt); if (back < 1) bounce(); }
+  spring(tail, body.x, body.y, 58, 7.2, dt); perform(dt, hero > .9);
+  const shake = beat * live.hear * view.r0 * .05; view.cx = body.x + (Math.random() - .5) * shake; view.cy = body.y + (Math.random() - .5) * shake;
+  const speed = Math.hypot(body.vx, body.vy), sq = clamp(speed / 2600, 0, .30), scrollV = (pos - lastPos) / Math.max(dt, .004); lastPos = pos; if (!still) spinV += clamp(scrollV, -4, 4) * dt * 1.6;
+  warp = near(warp, still ? 0 : clamp(Math.max(born < 1.15 ? 1 : 0, Math.abs(scrollV) * .55, live.think * .32, flying.length > 6 ? .5 : 0, perf.burst * .5)), 5, dt); warpT += dt * (warp * 1.5 + .01);
+  const talk = live.speak * level, voiceNow = Math.max(live.hear * SOFT, live.speak) * level, hear = Math.max(live.hear * SOFT * (.28 + level * 1.1), clamp(kick) * .5 * (1 - live.speak)), breath = Math.sin(clock * .9); clock += dt * pace;
+  turnU += dt * pace * (1.25 + live.think * 5 + live.hear * level * 2.5 * SOFT + live.hover * .6) * .9; twV = mix(twV, (live.think * 2.6 + perf.spin) * pace, .08); tw += dt * twV; if (live.think < .5 && !perf.spin) tw += (Math.round(tw / Math.PI) * Math.PI - tw) * (1 - Math.exp(-dt * 2.2 * (1 - live.think)));
+  spinV *= Math.exp(-dt * 2.4); pitchV *= Math.exp(-dt * 2.4); spin += dt * pace * (.24 + live.think * 1.1 + talk * .9 + live.hear * level * 1.2 * SOFT + perf.burst * 1.4) + spinV * dt * 5; pitch = near(pitch + pitchV * dt * 5, 0, .5, dt);
+  ring = mix(ring, (live.speak + live.hear * .8 * SOFT) * (.12 + level * .8), .12); ringT += dt * pace * (live.speak > live.hear ? .34 : -.30);
+  /* the pull of the cursor */
+  const mx = (mouse.sx - view.cx) / view.r0, my = (view.cy - mouse.sy) / view.r0, ml = Math.hypot(mx, my), z = ml < 1 ? Math.sqrt(1 - ml * ml) : .12, n = Math.hypot(mx, my, z) || 1, lx = clamp(mx / 6, -1, 1) * mouse.on, ly = clamp(my / 4, -1, 1) * mouse.on;
+  goal.pull = mouse.on && !still ? clamp(1.25 - Math.abs(ml - 1.05) * .72) * (1 - drift) : 0; live.lx = near(live.lx || 0, lx, 3, dt); live.ly = near(live.ly || 0, ly, 3, dt);
+  words(t, dt);
+  if (draw && view.w > 1) { const q = quality; draw({
+      uRes: [Math.round(view.w * q), Math.round(view.h * q)], uC: [view.cx * q, view.cy * q], uHome: W0[2] * q, uS: view.s * q * (1 - .10 * live.hear - .02 * live.speak) * (1 + voiceNow * .13 + breath * .008 * pace), uSpan: mix(view.s, Math.max(view.s, view.narrow ? view.w * .8 : view.h * .62), clamp(1 - Math.abs(pos - 3)) * (1 - c)) * .31 * q, uDpr: q, uT: clock * .19 + talk * .02,
+      uHear: hear, uSpeak: live.speak, uThink: live.think, uLevel: level + pulse * .6, uOpen: 1.92 + breath * .015 + live.hover * .07 + live.hear * .06 - live.think * .34 + talk * .05,
+      uTw: tw + (.24 + .16 * drift) * Math.sin(clock * .47) + voiceNow * .35 * Math.sin(clock * 5), uTilt: .85 + live.ly * -.30 + breath * .03 + pace * (.12 + .12 * drift) * Math.sin(clock * .7) - clamp(body.vy / 1800, -.4, .4), uRoll: -.75 + live.lx * -.16 + Math.sin(clock * .41) * (.14 + .12 * drift) + voiceNow * .12 * Math.sin(clock * 7), uYaw: live.lx * .42 + perf.yaw + .30 * Math.sin(clock * .53) + clamp(body.vx / 1500, -.7, .7),
+      uRO: [(tail.x - body.x) / view.r0, -(tail.y - body.y) / view.r0], uSq: speed > 4 ? [body.vx / speed * sq, -body.vy / speed * sq] : [0, 0], uKnot: ease(perf.knot), uBurst: perf.burst, uBeat: still ? 0 : beat, uVoice: voiceNow, uWarp: warp, uWarpT: warpT, uShockK: shockK, uGridA: (still ? .7 : ease((born - 1.1) / 1.6)) * mix(1, .6, c), uFall: pos + (scrollY / view.h) * .1, uScene: backdrop,
+      uGrow: W0[4] * ease((born - 1.05) / .8) * (1 + .22 * Math.sin(clamp((born - 1.5) / .8) * Math.PI)) * (1 + beat * .07 + pulse * .07 + live.hover * .02 - live.think * .05 + talk * .05), uReveal: ease((born - 1.4) / 1.8) * clamp(W0[3] * 1.35 - .17) * (1 - ease(perf.mix * 1.4) * (perf.shape === 4 ? 0 : 1)) * 1.001, uGather: still ? 1 : clamp((born - .3) / 1.7),
+      uSpin: spin + live.lx * .5, uPitch: pitch, uPull: live.pull, uPullDir: [mx / n, my / n, z / n], uTurn: turnU, uPar: [-live.lx, pos + (scrollY / view.h) * .4], uLean: [live.lx, -live.ly], uTrail: trail.flatMap(p => [p[0] * q, p[1] * q, still ? 0 : p[2]]),
+      uFrom: goal.chat && c > .5 ? 0 : i, uTo: c > .001 ? 0 : perf.mix > 0 && pos < .02 ? perf.shape : i + 1, uMix: c > .001 ? (c > .5 ? 0 : c * 2) : perf.mix > 0 && pos < .02 ? perf.mix : pos - i, uSort: perf.mix > 0 && pos < .02 ? 1 : sortP, uHot: hot, uPick: pickShow >= 0 ? pickShow : pick, uHold: Math.max(live.hold, perf.hold), uWord: wordT, uPC: [view.w * .5 * q, view.h * (view.narrow ? .35 : .42) * q], uPS: Math.min(view.w * (view.narrow ? .46 : .36), view.h * .62) * q,
+      uShock: shock, uRing: ring, uRingT: ringT, uMouse: [mouse.sx * q, mouse.sy * q], uMouseOn: mouse.on }, soft);
+    /* Lower the sharpness only when the page stays slow, and take it back if that did not help. */
+    if (raw < .12) slow = mix(slow, raw, .03); judge += dt; if (judge > 3 && born > 6) { judge = 0; if (trial && slow > trial.slow * .88) { quality = trial.quality; trial = { off: true }; } else if (slow > 1 / 46 && quality > .75 && !trial?.off) { trial = { slow, quality }; quality = Math.max(.75, quality * .8); } else if (trial && !trial.off) trial = null; }
+  } else if (!draw) { const e = $('still'); put(e, 'width', Math.round(W0[2]) + 'px'); e.style.transform = `translate(${view.cx.toFixed(1)}px,${view.cy.toFixed(1)}px) translate(-50%,-50%) rotate(${still ? 0 : (Math.sin(clock * .5) * 9).toFixed(2)}deg) scale(${(view.s / W0[2] * (1 + (live.speak + live.hear * SOFT) * level * .08)).toFixed(4)})`; }
+  const vis = (1 - c) * Math.max(clamp(1 - pos * 1.9), clamp((pos - 4.45) / .55)); drawName(vis); drawFly(dt); if (soft) { drawBar(clock, dt2); drawHeads(t, dt2); runGhost(dt2); magnets(dt2); }
+  /* the button sits on the orb, the label under it */
+  const D = Math.round(W0[2] * .1925 * 2.3); put(orb, 'transform', `translate(${(view.cx - D / 2).toFixed(1)}px,${(view.cy - D / 2).toFixed(1)}px) scale(${(view.s / W0[2]).toFixed(3)})`); put(orb, 'width', D + 'px'); put(orb, 'height', D + 'px');
+  const hint = $('hint'), hy = goal.chat ? by + W0[2] * .435 : view.tall ? (nameC._y || 0) + 18 : by + W0[2] * .425, show = Math.max(c, clamp(1 - pos * 3)) * ease((born - 2.4) / .8); put(hint, 'transform', `translate(${Math.round(bx)}px,${Math.round(Math.min(hy, view.h - (goal.chat ? 60 : 158)))}px) translateX(-50%)`); put(hint, 'opacity', show.toFixed(2));
+  requestAnimationFrame(frame);
+}
+
+/* ================================================================== start */
+function begin(d) { $('motion').hidden = !calm.matches; if (d?.said) { said = d.said; for (const m of said) { const li = line(m.role === 'user' ? 'me' : 'her', m.content); if (m.role !== 'user') acts(li, m.content); } } if (d?.draft) say.value = d.draft; setLang(lang); setState('idle'); measure(); startHome(); if (d?.chat && said.length) openChat(); lit.then(() => requestAnimationFrame(t => { last = t; frame(t); })); }
+addEventListener('resize', measure);
+document.fonts?.ready.then(() => { wordI = -1; wordNow = ''; }); document.fonts?.load("750 100px Anybody").catch(() => {}); document.fonts?.load("600 100px Alexandria", 'مرحبا').catch(() => {});
+window.claude?.hot?.snapshot?.(() => ({ said, draft: say.value, chat: goal.chat }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(begin); else begin(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
