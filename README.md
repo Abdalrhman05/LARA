@@ -13,15 +13,16 @@
 <p align="center" dir="rtl">احكي معها بالعربي أو بالإنجليزي، وما بتبعت ولا بتحجز إشي قبل ما توافق.</p>
 
 <p align="center">
+  <a href="https://abdalrhman05.github.io/LARA/"><b>Try the demo</b></a> ·
   <a href="https://abdalrhman-alajouz.netlify.app/lara-film.mp4"><b>Watch the film</b></a> ·
   <a href="docs/setup.md"><b>Run it yourself</b></a> ·
   <a href="https://abdalrhman-alajouz.netlify.app"><b>My portfolio</b></a>
 </p>
 
 <p align="center">
-  <img src="assets/tour.webp" width="100%" alt="The LARA website: the inbox sorted into groups, the day drawn as a ring around the logo, then a typed request that becomes a meeting after a click on Approve">
+  <a href="https://abdalrhman05.github.io/LARA/"><img src="assets/tour.webp" width="100%" alt="The LARA website: the inbox sorted into groups, the day drawn as a ring around the logo, then a typed request that becomes a meeting after a click on Approve"></a>
 </p>
-<p align="center"><sub>The real page, filmed with made-up data.</sub></p>
+<p align="center"><sub>The real page, filmed with made-up data. <a href="https://abdalrhman05.github.io/LARA/">Open it in your browser</a>: it answers in the demo too, without touching anyone's accounts.</sub></p>
 
 <img src="assets/ribbon.svg" width="100%" alt="">
 
@@ -91,11 +92,12 @@ cd LARA/website
 python -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open <http://localhost:8080> in Chrome. The page works right away with a sample inbox and day. To connect her to your own accounts, follow the [setup guide](docs/setup.md).
+Open <http://localhost:8080> in Chrome. It starts as the demo, with made-up data. To connect her to your own accounts, follow the [setup guide](docs/setup.md).
 
 ## Good to know
 
-- **It runs on your own computer.** There is no login yet, and LARA can read your email and calendar, so don't put it online as it is.
+- **The online demo is not connected to anything.** A small pretend n8n inside the page ([`demo.js`](website/demo.js)) answers with made-up data. It doesn't use the microphone, and what you type stays in your browser.
+- **The real one runs on your own computer.** There is no login yet, and it can read your email and calendar, so don't put your connected copy online.
 - **The addresses in this repository are placeholders.** The real ones live in `website/config.js`, which is never committed.
 - **Reminders ring while the page is open**, or the next time you open it.
 
