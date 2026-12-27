@@ -41,12 +41,12 @@ You need Chrome, Python 3, an n8n account, a Google account, and a free Supabase
 
 4. Open <http://localhost:8080> in Chrome. Use `localhost`, not `127.0.0.1`: the microphone permission and the browser's memory belong to one address.
 
-Without `config.js` the page still opens and shows its sample inbox and day.
+Without `config.js` the page runs as the demo: [`demo.js`](../website/demo.js) answers with made-up data and nothing leaves the browser.
 
 ## Keep it private
 
 - `config.js` is in `.gitignore`. Never commit it: whoever has those addresses can ask LARA about your email and calendar.
-- There is no login yet, so keep the site on `localhost`. Do not host it before you add one.
+- There is no login yet, so keep your connected copy on `localhost`. Do not host it before you add one. The demo is safe to host, because it has no addresses in it.
 - Before you share your own export of a workflow, take out the webhook paths, the project reference and your email address.
 
 ## Costs
