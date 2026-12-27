@@ -5,7 +5,8 @@
 <h3 align="center">A voice assistant for the web that asks before it acts</h3>
 
 <p align="center">
-  You talk to a living logo in Arabic or English. LARA reads your inbox, plans your day and prepares emails and meetings.<br>
+  You talk to a living logo in Arabic or English.<br>
+  LARA reads your inbox, plans your day and prepares emails and meetings.<br>
   Nothing is sent or booked until you press Approve.
 </p>
 
@@ -26,7 +27,7 @@
 
 ## What she does
 
-| | |
+| Feature | What you get |
 | --- | --- |
 | **Briefing** | Your meetings, important emails, tasks and reminders on one card |
 | **Inbox** | Sorts new mail into *needs you*, *can wait* and *noise*, and shows who hasn't replied to you |
